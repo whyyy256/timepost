@@ -57,7 +57,6 @@
               <button type="button" id="newYear">明年元旦</button>
               <button type="button" id="year">一年后</button>
               <button type="button" id="fiveYears">五年后</button>
-              <button type="button" id="birthday">生日…</button>
             </div>
             <div class="row dates">
               <input aria-label="解锁日期" type="date" id="date" required max="2399-12-31">
@@ -146,14 +145,6 @@
     </article>
   </main>
   <footer><span>草稿仅存本机 · 无已读回执</span><button id="privacy">使用说明与隐私</button></footer>
-  <dialog id="birthdayDialog" aria-labelledby="birthdayTitle">
-    <form id="birthdayForm">
-      <h2 id="birthdayTitle">选择生日</h2>
-      <p>取下一个符合条件的生日零点，选好后可调整时间。2 月 29 日只在闰年出现。</p>
-      <div class="row"><select aria-label="生日月份" id="month"></select><select aria-label="生日日期" id="day"></select></div>
-      <div class="actions"><button type="button" class="secondary" id="cancelBirthday">取消</button><button class="primary">确定</button></div>
-    </form>
-  </dialog>
   <dialog id="guideDialog" aria-labelledby="guide">
     <form method="dialog"><button aria-label="关闭">×</button></form>
     <h2 id="guide">使用说明与隐私</h2>

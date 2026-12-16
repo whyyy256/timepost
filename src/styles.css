@@ -119,8 +119,6 @@ dialog button {float:right;width:44px;font-size:28px}
 #presets button {font-size:14px;color:var(--red);min-width:48px;padding-inline:7px}
 #presets button:first-child {padding-left:0}
 .dates input {margin-top:0}
-#birthdayForm select {font:inherit;background:var(--bg);color:var(--ink);min-height:44px;padding:8px;border:1px solid var(--line);border-radius:6px}
-#birthdayForm .actions {margin-top:22px}
 #archive {border-top:1px solid var(--line);margin-top:16px}
 #archive button {color:var(--red)}
 #archive small {display:block}

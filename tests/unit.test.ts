@@ -162,11 +162,4 @@ describe('calendar shortcuts in Beijing time', () => {
     expect(presetTime('newYear', Date.parse('2026-12-31T15:59:46Z'))).toBe('2028-01-01 00:00')
     expect(presetTime('newYear', Date.parse('2026-12-31T16:00:00Z'))).toBe('2028-01-01 00:00')
   })
-  test('birthday selects the next valid midnight, including the 2100 exception', () => {
-    const now = Date.parse('2096-03-01T01:30:00Z')
-    expect(presetTime('birthday', now, '02-29')).toBe('2104-02-29 00:00')
-    expect(presetTime('birthday', now, '03-01')).toBe('2097-03-01 00:00')
-    expect(presetTime('birthday', now, '03-02')).toBe('2096-03-02 00:00')
-    expect(() => presetTime('birthday', now, '04-31')).toThrow()
-  })
 })

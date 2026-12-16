@@ -265,10 +265,11 @@ test('a reopened draft can be cleared without leaving a stale mail preview in th
   expect(await saved(page)).toBeNull()
 })
 
-test('Beijing shortcuts allow edits, restore, and pick the next leap birthday', async ({page}) => {
+test('Three Beijing shortcuts allow manual date and time edits that survive reload', async ({page}) => {
   await page.clock.setFixedTime(new Date('2026-12-16T16:05:33Z'))
   await page.setViewportSize({width: 375, height: 812})
   await page.goto('./')
+  await expect(page.locator('#presets button')).toHaveText(['明年元旦', '一年后', '五年后'])
   await page.click('#year')
   await expect(page.locator('#date')).toHaveValue('2027-12-17')
   await expect(page.locator('#time')).toHaveValue('00:05')
@@ -276,13 +277,9 @@ test('Beijing shortcuts allow edits, restore, and pick the next leap birthday', 
   await expect(page.locator('#date')).toHaveValue('2031-12-17')
   await page.click('#newYear')
   await expect(page.locator('#date')).toHaveValue('2027-01-01')
-  await page.click('#birthday')
-  await page.selectOption('#month', '02')
-  await page.selectOption('#day', '29')
-  await page.click('#birthdayForm .primary')
-  await expect(page.locator('#date')).toHaveValue('2028-02-29')
   await expect(page.locator('#time')).toHaveValue('00:00')
-  await page.fill('#time','08:59')
+  await page.fill('#date', '2028-02-29')
+  await page.fill('#time', '08:59')
   await page.reload()
   await expect(page.locator('#date')).toHaveValue('2028-02-29')
   await expect(page.locator('#time')).toHaveValue('08:59')

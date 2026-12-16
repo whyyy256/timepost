@@ -78,6 +78,6 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           sha256sum -c SHA256SUMS.txt
-          gh release create "$GITHUB_REF_NAME" --verify-tag --title "TimePost $GITHUB_REF_NAME" \
+          gh release create "$GITHUB_REF_NAME" --verify-tag --latest --title "TimePost $GITHUB_REF_NAME" \
             --notes "TimePost-Reader.html 是独立拆信工具。TimePost.html 是完整单文件版。TimePost-site.zip 可用于静态镜像。请保存校验值和工具副本。到期前的信件仍需取得对应的 quicknet 信标。" \
             TimePost-Reader.html TimePost.html TimePost-site.zip SHA256SUMS.txt LICENSES.txt

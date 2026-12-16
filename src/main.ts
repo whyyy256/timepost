@@ -84,29 +84,6 @@ for (const kind of ['newYear', 'year', 'fiveYears'] as const) {
   click(kind, () => applyTime(presetTime(kind)))
 }
 
-const birthdayDialog = el<HTMLDialogElement>('birthdayDialog')
-const month = el<HTMLSelectElement>('month')
-const day = el<HTMLSelectElement>('day')
-function options(select: HTMLSelectElement, n: number, unit: string) {
-  const previous = Number(select.value) || 1
-  select.replaceChildren()
-  for (let i = 1; i <= n; i++) select.add(new Option(i + unit, String(i).padStart(2,'0')))
-  select.selectedIndex = Math.min(previous, n) - 1
-}
-options(month, 12, ' 月')
-function updateDays() {
-  options(day, new Date(Date.UTC(2000, Number(month.value), 0)).getUTCDate(), ' 日')
-}
-month.onchange = updateDays
-updateDays()
-click('birthday', () => birthdayDialog.showModal())
-click('cancelBirthday', () => birthdayDialog.close())
-el<HTMLFormElement>('birthdayForm').onsubmit = event => {
-  event.preventDefault()
-  applyTime(presetTime('birthday', Date.now(), month.value + '-' + day.value))
-  birthdayDialog.close()
-}
-
 field('body').oninput = count
 function clearForm() {
   reset()
