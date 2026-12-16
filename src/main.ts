@@ -1,3 +1,4 @@
+import { localDraft } from './draft'
 import { seal, openLetter, byteLength } from './crypto'
 import { BadBeacon, NetworkFailure, Pending, beaconURL, relays } from './drand'
 import { decode, encode, armor, importText, maxLink, maxFile, type Parcel } from './parcel'
@@ -10,7 +11,7 @@ const put = (id: string, value: string) => { el(id).textContent = value }
 const click = (id: string, handler: () => void) => { el(id).onclick = handler }
 const button = (id: string) => el<HTMLButtonElement>(id)
 const draft = el<HTMLFormElement>('draft')
-const draftFields = [...draft.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea')]
+const savedDraft = localDraft(draft, count, clearForm)
 const panels = ['compose', 'ready', 'importer', 'waiting', 'opened']
 let revision = 0
 let timer: number | undefined
@@ -26,6 +27,11 @@ function show(panel: string) {
   clearTimeout(retry)
   for (const id of panels) el(id).hidden = id !== panel
   const writing = ['compose', 'ready'].includes(panel)
+  if (panel === 'compose') savedDraft.restore()
+  if (writing) {
+    const anchor = panel === 'compose' ? draft : el('instructions')
+    anchor.before(el('draftTools'))
+  }
   el('write').setAttribute('aria-pressed', String(writing))
   el('read').setAttribute('aria-pressed', String(!writing))
   if (panel !== 'opened') {
@@ -53,33 +59,28 @@ function count() {
   el('count').classList.toggle('over', bytes > 4096)
 }
 
-function confirmLeave(event: BeforeUnloadEvent) {
-  event.preventDefault()
-  event.returnValue = true
-}
-
-function updateDraftGuard() {
-  const changed = draftFields.some(input => input.value !== input.defaultValue || input.validity.badInput)
-  el('draftWarning').hidden = !changed
-  if (changed) window.addEventListener('beforeunload', confirmLeave)
-  else window.removeEventListener('beforeunload', confirmLeave)
-}
-
-draft.addEventListener('input', updateDraftGuard)
-draft.addEventListener('change', updateDraftGuard)
-
 function reset() {
   draftReady = false
   const date = beijing(Date.now())
   field('date').defaultValue = (Number(date.slice(0, 4)) + 1) + '-01-01'
   field('time').defaultValue = '00:00'
   draft.reset()
-  updateDraftGuard()
   put('composeError', '')
   count()
 }
 field('body').oninput = count
-click('new', () => { reset(); show('compose') })
+function clearForm() {
+  reset()
+  field('message').value = ''
+  put('recipient', '')
+  el('mailto').removeAttribute('href')
+  for (const id of ['mailto', 'attach', 'copyTo', 'copyBody', 'copySubject', 'copyLink', 'previewLetter', 'save', 'age']) {
+    el(id).onclick = null
+  }
+  if (!el('ready').hidden || !el('compose').hidden) show('compose')
+}
+click('clearDraft', savedDraft.discard)
+click('new', savedDraft.discard)
 
 draft.onsubmit = async event => {
   event.preventDefault()

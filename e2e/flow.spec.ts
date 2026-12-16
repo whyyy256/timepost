@@ -107,13 +107,16 @@ test('small screen, long mail, manual clipboard and attachment fallback', async 
   await expect(page.locator('#remaining')).toContainText('天')
 })
 
-test('only changed draft fields guard against leaving, including after encryption', async ({page}) => {
+test('failed writes preserve the leave guard, including after encryption', async ({page}) => {
+  await page.addInitScript(() => {
+    Storage.prototype.setItem = () => { throw new DOMException('Full', 'QuotaExceededError') }
+  })
   await page.goto('./')
   const guarded = () => page.evaluate(() =>
     !window.dispatchEvent(new Event('beforeunload', { cancelable: true })))
   expect(await guarded()).toBe(false)
-  const warning = page.locator('#draftWarning')
-  await expect(warning).toBeHidden()
+  const warning = page.locator('#draftStatus')
+  await expect(warning).not.toContainText('自动保存失败')
   for (const [id, value] of Object.entries({
     to: destination, title: '标题', sender: '署名', body: privateText, date: '2099-02-01', time: '11:30',
   })) {
@@ -121,7 +124,7 @@ test('only changed draft fields guard against leaving, including after encryptio
     const original = await input.inputValue()
     await input.fill(value)
     expect(await guarded()).toBe(true)
-    await expect(warning).toContainText('刷新或离开页面会丢失已填写的内容')
+    await expect(warning).toContainText('自动保存失败')
     await expect(warning).toBeVisible()
     await input.fill(original)
     expect(await guarded()).toBe(false)
@@ -131,14 +134,18 @@ test('only changed draft fields guard against leaving, including after encryptio
   await page.click('#read')
   expect(await guarded()).toBe(true)
   await page.click('#write')
+  page.once('dialog', dialog => dialog.accept())
   await page.click('#new')
   expect(await guarded()).toBe(false)
-  await expect(warning).toBeHidden()
+  await expect(warning).not.toContainText('自动保存失败')
   await page.click('#read')
   expect(await guarded()).toBe(false)
 })
 
-test('cancel a real reload to keep the draft, then confirm to discard it', async ({page}) => {
+test('blocked storage still lets the user cancel a real reload', async ({page}) => {
+  await page.addInitScript(() => Object.defineProperty(window, 'localStorage', {
+    get() { throw new DOMException('Blocked', 'SecurityError') },
+  }))
   await page.goto('./')
   await page.click('#body')
   await page.keyboard.insertText(privateText)
@@ -154,5 +161,103 @@ test('cancel a real reload to keep the draft, then confirm to discard it', async
   await page.reload()
   expect(dialogTypes).toEqual(['beforeunload'])
   await expect(page.locator('#body')).toHaveValue('')
-  await expect(page.locator('#draftWarning')).toBeHidden()
+  await expect(page.locator('#draftStatus')).toContainText('无法读取')
+})
+
+const draftKey = 'timepost:draft:v1'
+const saved = (page: Page) => page.evaluate(key => localStorage.getItem(key), draftKey)
+
+test('restore the six local fields, then cancel or confirm clearing', async ({ page }) => {
+  await page.goto('./')
+  await page.evaluate(() => localStorage.setItem('unrelated', 'keep'))
+  const clear = page.locator('#clearDraft')
+  await expect(clear).toBeDisabled()
+  const initialDate = await page.inputValue('#date')
+  const values = {
+    to: destination, title: '未来 🌟', sender: '旅人',
+    body: ' 第一行\n\n正文 <b>🌿</b> ', date: '2098-07-06', time: '12:34',
+  }
+  for (const [id, value] of Object.entries(values)) await page.fill('#' + id, value)
+  expect(JSON.parse((await saved(page))!)).toEqual(values)
+  await expect(page.locator('#draftStatus')).toContainText('草稿已保存')
+  const prompts: string[] = []
+  page.on('dialog', async dialog => {
+    prompts.push(dialog.type())
+    if (prompts.length === 1) await dialog.dismiss()
+    else await dialog.accept()
+  })
+  await page.reload()
+  expect(prompts).toEqual([])
+  await expect(page.locator('#draftStatus')).toContainText('已恢复')
+  for (const [id, value] of Object.entries(values)) await expect(page.locator('#' + id)).toHaveValue(value)
+  await expect(page.locator('#count')).toContainText(String(Buffer.byteLength(values.body)))
+  await clear.click()
+  await expect(page.locator('#body')).toHaveValue(values.body)
+  expect(await saved(page)).not.toBeNull()
+  await clear.click()
+  expect(prompts).toEqual(['confirm','confirm'])
+  await expect(clear).toBeDisabled()
+  expect(await saved(page)).toBeNull()
+  expect(await page.evaluate(() => localStorage.getItem('unrelated'))).toBe('keep')
+  await page.reload()
+  for (const id of ['to','sender','title','body']) await expect(page.locator('#' + id)).toHaveValue('')
+  await expect(page.locator('#date')).toHaveValue(initialDate)
+  await expect(page.locator('#time')).toHaveValue('00:00')
+})
+
+test('opening a received letter never saves it or overwrites the local draft', async ({ page }) => {
+  await page.goto('./')
+  await page.fill('#body',privateText)
+  const original = await saved(page)
+  await page.route(/^https:/, route => route.fulfill({json:fixture,headers:{'access-control-allow-origin':'*'}}))
+  await page.goto('./#' + vector.token)
+  await page.reload()
+  await expect(page.locator('#text')).toHaveText(vector.payload.body)
+  await expect(page.locator('#body')).toHaveValue('')
+  expect(await saved(page)).toEqual(original)
+  await page.click('#write')
+  await expect(page.locator('#body')).toHaveValue(privateText)
+  await page.fill('#body','')
+  expect(await saved(page)).toBeNull()
+})
+
+test('keep the editable draft after sealing and allow clearing from the mail preview', async ({ page }) => {
+  await page.goto('./')
+  await compose(page)
+  expect(JSON.parse((await saved(page))!).body).toBe(privateText)
+  await page.reload()
+  await expect(page.locator('#body')).toHaveValue(privateText)
+  await page.click('#seal')
+  await expect(page.locator('#ready')).toBeVisible()
+  page.once('dialog', dialog => dialog.accept())
+  await page.click('#clearDraft')
+  await expect(page.locator('#compose')).toBeVisible()
+  await expect(page.locator('#body')).toHaveValue('')
+  await expect(page.locator('#message')).toHaveValue('')
+  expect(await saved(page)).toBeNull()
+})
+
+test('invalid local data cannot break the form or inject markup', async ({page}) => {
+  await page.goto('./')
+  await page.evaluate(key => localStorage.setItem(key, '{"body":"<img src=x>","date":1}'), draftKey)
+  await page.reload()
+  await expect(page.locator('#draftStatus')).toContainText('无法恢复')
+  await expect(page.locator('#body')).toHaveValue('')
+  await page.fill('#body',privateText)
+  await page.reload()
+  await expect(page.locator('#body')).toHaveValue(privateText)
+})
+
+test('a reopened draft can be cleared without leaving a stale mail preview in the original tab', async ({page,context}) => {
+  await page.goto('./')
+  await compose(page)
+  const other = await context.newPage()
+  await other.goto('./')
+  await expect(other.locator('#body')).toHaveValue(privateText)
+  other.once('dialog', dialog => dialog.accept())
+  await other.click('#clearDraft')
+  await expect(page.locator('#body')).toHaveValue('')
+  await expect(page.locator('#draftStatus')).toContainText('其他页面清除')
+  await expect(page.locator('#ready')).toBeHidden()
+  expect(await saved(page)).toBeNull()
 })

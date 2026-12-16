@@ -36,6 +36,10 @@
       <section id="compose" hidden>
         <h2>写一封信</h2>
         <p class="intro">现在用自己的邮箱寄出，到约定时间才能拆信。</p>
+        <div id="draftTools">
+          <small id="draftStatus" role="status"></small>
+          <button type="button" id="clearDraft" disabled>清除草稿</button>
+        </div>
         <form id="draft" autocomplete="off">
           <label>收件人邮箱<input id="to" type="email" inputmode="email" required placeholder="name@example.com" autocapitalize="off" spellcheck="false"></label>
           <div class="row">
@@ -125,15 +129,14 @@
         <p id="copied" role="status"></p>
         <button class="back" id="again">我也要写一封 →</button>
       </section>
-      <p id="draftWarning" class="note" role="status" hidden>草稿未保存，刷新或离开页面会丢失已填写的内容。</p>
       <noscript>时间邮局需要启用 JavaScript 才能本地加密与拆信。</noscript>
     </article>
   </main>
-  <footer><span>不保存草稿或已读记录</span><button id="privacy">使用说明与隐私</button></footer>
+  <footer><span>草稿仅存本机 · 无已读回执</span><button id="privacy">使用说明与隐私</button></footer>
   <dialog id="guideDialog" aria-labelledby="guide">
     <form method="dialog"><button aria-label="关闭">×</button></form>
     <h2 id="guide">使用说明与隐私</h2>
-    <p>① 选择北京时间，写下私人标题、署名与正文。它们将一起在本机加密，草稿只保留在当前页面。刷新或关闭前请保存。</p>
+    <p>① 写信时，收件邮箱、标题、署名、正文和解锁时间会以明文自动保存在此浏览器，刷新后可继续编辑。加密后仍会保留草稿。在共用设备上，请在离开前点击「清除草稿」。</p>
     <p>② 打开自己的邮箱并确认发送。对方能看到你的发件地址，邮件服务能看到通知与密文。网页无法确认投递，也不记录已读状态。</p>
     <p>③ 收件人到期后打开链接，浏览器从 drand 获取公开信标，验证后在本机拆信。请求仅包含链与轮次，服务商可见 IP。信标发布或网络可能延迟，服务停止可能导致无法拆信。</p>
     <p>任何持有完整链接或附件的人到期后都能阅读。请妥善保管，避免用于高风险机密。署名未经认证。</p>
