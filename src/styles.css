@@ -112,3 +112,20 @@ dialog button {float:right;width:44px;font-size:28px}
 @media(prefers-color-scheme:dark) {
   :root {--bg:#1e2120;--ink:#f6f5f2;--soft:#c4c9c6;--line:#585e59;--red:#f0977b;--faint:#282c2a}
 }
+.toggle {display:flex;align-items:center;gap:6px;min-height:44px;white-space:nowrap;cursor:pointer}
+.toggle input {width:17px;height:17px;accent-color:var(--button);margin:0;padding:0}
+#draftStatus {flex:1;font-size:12px;line-height:1.4}
+#presets {display:flex;gap:4px;flex-wrap:wrap}
+#presets button {font-size:14px;color:var(--red);min-width:48px;padding-inline:7px}
+#presets button:first-child {padding-left:0}
+.dates input {margin-top:0}
+#birthdayForm select {font:inherit;background:var(--bg);color:var(--ink);min-height:44px;padding:8px;border:1px solid var(--line);border-radius:6px}
+#birthdayForm .actions {margin-top:22px}
+#archive {border-top:1px solid var(--line);margin-top:16px}
+#archive button {color:var(--red)}
+#archive small {display:block}
+@media(max-width:400px){
+  #draftTools {gap:8px}
+  #presets {justify-content:space-between}
+  #presets button {padding-inline:2px}
+}

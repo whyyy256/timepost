@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://api.drand.sh https://api2.drand.sh https://api3.drand.sh https://drand.cloudflare.com; base-uri 'none'; form-action 'none'">
+  <title>TimePost · 独立拆信工具</title>
+  <link rel="stylesheet" href="./src/styles.css">
+</head>
+<body>
+  <header><strong>时间邮局 · 独立拆信工具</strong><small>tp1 / quicknet</small></header>
+  <main>
+    <h2>打开加密信件</h2>
+    <p>解压备份包后，选择 letter.timepost 或 letter.age，也可以粘贴邮件里的完整链接。这个工具不会保存信件。</p>
+    <label class="file">加密信件<input id="letterFile" type="file"></label>
+    <details>
+      <summary>粘贴链接或密文</summary>
+      <textarea id="token" aria-label="拆信链接或密文" spellcheck="false"></textarea>
+      <button id="load" class="secondary">读取信件</button>
+    </details>
+    <section id="locked" hidden>
+      <p id="schedule"></p>
+      <button id="online" class="primary">联网获取信标并拆信</button>
+      <p>如备份包里有 beacon.json，直接选择它即可离线拆信。也可在其他设备上打开下方任一入口，等到期后复制公开信标。</p>
+      <label class="file">离线拆信 · 选择 beacon.json<input id="beaconFile" type="file"></label>
+      <div id="sources" class="providers"></div>
+      <textarea id="beacon" aria-label="公开信标 JSON" placeholder="或粘贴完整信标 JSON" spellcheck="false"></textarea>
+      <button id="manual" class="secondary">验证并离线拆信</button>
+    </section>
+    <p id="result" role="status"></p>
+    <section id="letter" class="letter" hidden><h3 id="heading"></h3><div id="text"></div><p id="signature"></p><button id="saveBeacon" class="secondary">保存已验证的信标</button></section>
+    <noscript>请用支持 JavaScript 的现代浏览器打开此文件。</noscript>
+  </main>
+<script type="module" src="./src/reader.ts"></script>
+</body></html>

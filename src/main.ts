@@ -1,9 +1,11 @@
 import { localDraft } from './draft'
-import { seal, openLetter, byteLength } from './crypto'
+import { downloadArchive, downloadReader } from './archive'
+import type { RandomnessBeacon } from 'drand-client'
+import { seal, openWithBeacon, byteLength } from './crypto'
 import { BadBeacon, NetworkFailure, Pending, beaconURL, relays } from './drand'
 import { decode, encode, armor, importText, maxLink, maxFile, type Parcel } from './parcel'
 import { address, notification } from './email'
-import { beijing, countdown, requested } from './time'
+import { beijing, countdown, presetTime, requested } from './time'
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 const field = (id: string) => el<HTMLInputElement | HTMLTextAreaElement>(id)
@@ -19,6 +21,9 @@ let retry: number | undefined
 let draftReady = false
 
 el('portable').hidden = location.protocol === 'file:'
+for (const a of document.querySelectorAll<HTMLAnchorElement>('.readerLink')) {
+  a.onclick = event => { event.preventDefault(); downloadReader() }
+}
 for (const id of ['helpBtn', 'privacy']) click(id, () => el<HTMLDialogElement>('guideDialog').showModal())
 
 function show(panel: string) {
@@ -26,6 +31,8 @@ function show(panel: string) {
   clearInterval(timer)
   clearTimeout(retry)
   for (const id of panels) el(id).hidden = id !== panel
+  el('archive').hidden = true
+  button('saveArchive').onclick = null
   const writing = ['compose', 'ready'].includes(panel)
   if (panel === 'compose') savedDraft.restore()
   if (writing) {
@@ -61,13 +68,45 @@ function count() {
 
 function reset() {
   draftReady = false
-  const date = beijing(Date.now())
-  field('date').defaultValue = (Number(date.slice(0, 4)) + 1) + '-01-01'
+  field('date').defaultValue = presetTime('newYear').slice(0, 10)
   field('time').defaultValue = '00:00'
   draft.reset()
   put('composeError', '')
   count()
 }
+function applyTime(value: string) {
+  field('date').value = value.slice(0, 10)
+  field('time').value = value.slice(11)
+  put('composeError', '')
+  field('time').dispatchEvent(new Event('input', { bubbles: true }))
+}
+for (const kind of ['newYear', 'year', 'fiveYears'] as const) {
+  click(kind, () => applyTime(presetTime(kind)))
+}
+
+const birthdayDialog = el<HTMLDialogElement>('birthdayDialog')
+const month = el<HTMLSelectElement>('month')
+const day = el<HTMLSelectElement>('day')
+function options(select: HTMLSelectElement, n: number, unit: string) {
+  const previous = Number(select.value) || 1
+  select.replaceChildren()
+  for (let i = 1; i <= n; i++) select.add(new Option(i + unit, String(i).padStart(2,'0')))
+  select.selectedIndex = Math.min(previous, n) - 1
+}
+options(month, 12, ' 月')
+function updateDays() {
+  options(day, new Date(Date.UTC(2000, Number(month.value), 0)).getUTCDate(), ' 日')
+}
+month.onchange = updateDays
+updateDays()
+click('birthday', () => birthdayDialog.showModal())
+click('cancelBirthday', () => birthdayDialog.close())
+el<HTMLFormElement>('birthdayForm').onsubmit = event => {
+  event.preventDefault()
+  applyTime(presetTime('birthday', Date.now(), month.value + '-' + day.value))
+  birthdayDialog.close()
+}
+
 field('body').oninput = count
 function clearForm() {
   reset()
@@ -133,10 +172,23 @@ async function copy(text: string, status = 'feedback') {
   }
 }
 
+function offerArchive(p: Parcel, beacon?: RandomnessBeacon) {
+  el('archive').hidden = false
+  put('archiveError', '')
+  put('archiveNote', beacon
+    ? '含密文、拆信工具和已验证信标，可断网拆信。'
+    : '含密文和拆信工具。到期后仍需取得公开信标。')
+  click('saveArchive', () => {
+    try { downloadArchive(p, beacon) }
+    catch { put('archiveError', '备份生成失败，请单独保存密文和拆信工具。') }
+  })
+}
+
 function prepare(p: Parcel, to: string, attachment = false) {
   const m = notification(to, p, attachment)
   draftReady = true
   show('ready')
+  offerArchive(p)
   put('recipient', m.to)
   put('subject', m.subject)
   field('message').value = m.body
@@ -166,6 +218,7 @@ function prepare(p: Parcel, to: string, attachment = false) {
 
 function read(p: Parcel) {
   show('waiting')
+  offerArchive(p)
   const current = revision
   const hosts = el('hosts')
   hosts.replaceChildren()
@@ -198,9 +251,11 @@ function read(p: Parcel) {
         if (raw.length > 4096) throw new BadBeacon()
         try { beacon = JSON.parse(raw) } catch { throw new BadBeacon() }
       }
-      const letter = await openLetter(p, beacon)
+      const result = await openWithBeacon(p, beacon)
+      const { letter } = result
       if (current !== revision) return
       show('opened')
+      offerArchive(p, result.beacon)
       put('heading', letter.title)
       put('text', letter.body)
       put('signature', letter.sender)

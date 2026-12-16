@@ -37,6 +37,7 @@
         <h2>写一封信</h2>
         <p class="intro">现在用自己的邮箱寄出，到约定时间才能拆信。</p>
         <div id="draftTools">
+          <label class="toggle"><input type="checkbox" id="autosave" checked>自动保存</label>
           <small id="draftStatus" role="status"></small>
           <button type="button" id="clearDraft" disabled>清除草稿</button>
         </div>
@@ -52,6 +53,12 @@
           </label>
           <fieldset>
             <legend>解锁时间 <small>北京时间 UTC+8</small></legend>
+            <div id="presets" role="group" aria-label="快捷解锁时间">
+              <button type="button" id="newYear">明年元旦</button>
+              <button type="button" id="year">一年后</button>
+              <button type="button" id="fiveYears">五年后</button>
+              <button type="button" id="birthday">生日…</button>
+            </div>
             <div class="row dates">
               <input aria-label="解锁日期" type="date" id="date" required max="2399-12-31">
               <input aria-label="解锁时刻" type="time" id="time" required>
@@ -98,6 +105,7 @@
         <label>拆信链接或密文<textarea id="token" placeholder="https://…/#tp1.…" spellcheck="false"></textarea></label>
         <button id="load" class="primary">读取信件</button>
         <label class="file">也可导入加密附件（.timepost 或 .age）<input type="file" id="file"></label>
+        <a class="back readerLink" href="./TimePost-Reader.html" download>下载独立拆信工具</a>
         <p id="importError" role="alert"></p>
       </section>
       <section id="waiting" hidden>
@@ -129,18 +137,32 @@
         <p id="copied" role="status"></p>
         <button class="back" id="again">我也要写一封 →</button>
       </section>
+      <div id="archive" hidden>
+        <button id="saveArchive" class="back">下载长期备份（ZIP）</button>
+        <small id="archiveNote"></small>
+        <p id="archiveError" role="alert"></p>
+      </div>
       <noscript>时间邮局需要启用 JavaScript 才能本地加密与拆信。</noscript>
     </article>
   </main>
   <footer><span>草稿仅存本机 · 无已读回执</span><button id="privacy">使用说明与隐私</button></footer>
+  <dialog id="birthdayDialog" aria-labelledby="birthdayTitle">
+    <form id="birthdayForm">
+      <h2 id="birthdayTitle">选择生日</h2>
+      <p>取下一个符合条件的生日零点，选好后可调整时间。2 月 29 日只在闰年出现。</p>
+      <div class="row"><select aria-label="生日月份" id="month"></select><select aria-label="生日日期" id="day"></select></div>
+      <div class="actions"><button type="button" class="secondary" id="cancelBirthday">取消</button><button class="primary">确定</button></div>
+    </form>
+  </dialog>
   <dialog id="guideDialog" aria-labelledby="guide">
     <form method="dialog"><button aria-label="关闭">×</button></form>
     <h2 id="guide">使用说明与隐私</h2>
-    <p>① 写信时，收件邮箱、标题、署名、正文和解锁时间会以明文自动保存在此浏览器，刷新后可继续编辑。加密后仍会保留草稿。在共用设备上，请在离开前点击「清除草稿」。</p>
+    <p>① 自动保存默认开启。开启时，收件邮箱、标题、署名、正文和解锁时间会以明文自动保存在此浏览器，刷新后可继续编辑。加密后仍会保留草稿。共用设备建议先关闭自动保存。关闭后删除已存草稿，保留本页输入，刷新会丢失。</p>
     <p>② 打开自己的邮箱并确认发送。对方能看到你的发件地址，邮件服务能看到通知与密文。网页无法确认投递，也不记录已读状态。</p>
     <p>③ 收件人到期后打开链接，浏览器从 drand 获取公开信标，验证后在本机拆信。请求仅包含链与轮次，服务商可见 IP。信标发布或网络可能延迟，服务停止可能导致无法拆信。</p>
     <p>任何持有完整链接或附件的人到期后都能阅读。请妥善保管，避免用于高风险机密。署名未经认证。</p>
-    <div class="links"><a id="portable" href="./TimePost.html" download>下载单文件版</a><a href="https://github.com/whyyy256/timepost" target="_blank" rel="noreferrer">源代码 ↗</a></div>
+    <p>④ 长期保存时，请下载备份包，在两处保留副本。解压后用浏览器打开 TimePost-Reader.html 并导入密文。到期前的备份仍需要目标信标，拆信后再次备份可保留信标，日后断网也能读。</p>
+    <div class="links"><a class="readerLink" href="./TimePost-Reader.html" download>独立拆信工具</a><a href="https://github.com/whyyy256/timepost/releases" target="_blank" rel="noreferrer">历史版本 ↗</a><a id="portable" href="./TimePost.html" download>下载单文件版</a><a href="https://github.com/whyyy256/timepost" target="_blank" rel="noreferrer">源代码 ↗</a></div>
   </dialog>
   <script type="module" src="./src/main.ts"></script>
 </body>

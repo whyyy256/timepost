@@ -3,6 +3,7 @@ name: Test and deploy TimePost
 on:
   push:
     branches: [main]
+    tags: ['v*.*.*']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -27,6 +28,13 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium firefox webkit
       - run: npm run test:e2e
+      - run: cd dist && sha256sum -c SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          name: timepost-release
+          path: dist/
+          if-no-files-found: error
       - uses: actions/upload-pages-artifact@v4
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:
@@ -50,3 +58,26 @@ jobs:
       - name: Publish static files
         id: deployment
         uses: actions/deploy-pages@v4
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: timepost-release
+          path: dist
+      - name: Archive tested tools and static site
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          sha256sum -c SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "TimePost $GITHUB_REF_NAME" \
+            --notes "TimePost-Reader.html 是独立拆信工具。TimePost.html 是完整单文件版。TimePost-site.zip 可用于静态镜像。请保存校验值和工具副本。到期前的信件仍需取得对应的 quicknet 信标。" \
+            TimePost-Reader.html TimePost.html TimePost-site.zip SHA256SUMS.txt LICENSES.txt

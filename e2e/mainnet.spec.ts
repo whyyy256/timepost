@@ -1,8 +1,11 @@
 import { test, expect } from '@playwright/test'
+import { readFile, writeFile } from 'node:fs/promises'
+import { pathToFileURL } from 'node:url'
+import { unzipSync } from 'fflate'
 import { beijing } from '../src/time.ts'
 import { chain, verified, relays, beaconURL } from '../src/drand.ts'
 
-test('real browser, mail link and quicknet CORS', async ({ page }) => {
+test('real browser, mail link, quicknet CORS and offline recovery', async ({ page, context }, info) => {
   test.setTimeout(135000)
   await page.goto('./')
   const target = Math.ceil((Date.now() + 22000) / 60000) * 60000
@@ -45,4 +48,16 @@ test('real browser, mail link and quicknet CORS', async ({ page }) => {
   await expect(page.locator('#text')).toHaveText('真实信标 · 测试 📬', {timeout: 96000})
   expect(Date.now()).toBeGreaterThanOrEqual(target)
   console.log('Decrypted at', new Date().toISOString())
+  const download = page.waitForEvent('download')
+  await page.click('#saveArchive')
+  const files = unzipSync(await readFile(await (await download).path()))
+  const path = info.outputPath('TimePost-Reader.html')
+  await writeFile(path, files['TimePost-Reader.html'])
+  await context.setOffline(true)
+  const reader = await context.newPage()
+  await reader.goto(pathToFileURL(path).href)
+  await reader.setInputFiles('#letterFile', {name:'letter.timepost', mimeType:'application/octet-stream', buffer:Buffer.from(files['letter.timepost'])})
+  await reader.setInputFiles('#beaconFile', {name:'beacon.json', mimeType:'application/json', buffer:Buffer.from(files['beacon.json'])})
+  await expect(reader.locator('#text')).toHaveText('真实信标 · 测试 📬')
+  console.log('Verified offline recovery from ZIP')
 })

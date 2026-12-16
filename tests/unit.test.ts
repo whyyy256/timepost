@@ -6,7 +6,7 @@ import { address, notification, publicURL } from '../src/email'
 import { chain, scheduled, roundFor, verified, offline, fetchVerified,
   Pending, NetworkFailure, BadBeacon, relays, beaconURL } from '../src/drand'
 import { decode, encode, importText, armor, inspect, fromArmor } from '../src/parcel'
-import { countdown, beijing, requested } from '../src/time'
+import { countdown, beijing, requested, presetTime } from '../src/time'
 import beacon from './beacon.json'
 import example from './vector.json'
 
@@ -150,5 +150,23 @@ describe('ordinary mail', () => {
     expect(file.fileOnly).toBe(true)
     expect(file.body).not.toContain('#tp1.')
     expect(await openLetter(importText(encode(p)),beacon)).toMatchObject({body:'a'+'\u0001'.repeat(4095)})
+  })
+})
+
+describe('calendar shortcuts in Beijing time', () => {
+  test('year rollover, lead time and leap-day clamping', () => {
+    const leap = Date.parse('2028-02-28T16:31:42Z')
+    expect(presetTime('year', leap)).toBe('2029-02-28 00:31')
+    expect(presetTime('fiveYears', leap)).toBe('2033-02-28 00:31')
+    expect(presetTime('newYear', Date.parse('2026-12-31T15:59:45Z'))).toBe('2027-01-01 00:00')
+    expect(presetTime('newYear', Date.parse('2026-12-31T15:59:46Z'))).toBe('2028-01-01 00:00')
+    expect(presetTime('newYear', Date.parse('2026-12-31T16:00:00Z'))).toBe('2028-01-01 00:00')
+  })
+  test('birthday selects the next valid midnight, including the 2100 exception', () => {
+    const now = Date.parse('2096-03-01T01:30:00Z')
+    expect(presetTime('birthday', now, '02-29')).toBe('2104-02-29 00:00')
+    expect(presetTime('birthday', now, '03-01')).toBe('2097-03-01 00:00')
+    expect(presetTime('birthday', now, '03-02')).toBe('2096-03-02 00:00')
+    expect(() => presetTime('birthday', now, '04-31')).toThrow()
   })
 })

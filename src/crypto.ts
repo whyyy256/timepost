@@ -26,6 +26,10 @@ export async function seal(letter: Letter) {
 }
 
 export async function openLetter(parcel: Parcel, manual?: unknown): Promise<Letter> {
+  return (await openWithBeacon(parcel, manual)).letter
+}
+
+export async function openWithBeacon(parcel: Parcel, manual?: unknown) {
   const { raw, round } = inspect(parcel.raw)
   if (round !== parcel.round) throw Error('Round mismatch')
   const beacon = manual === undefined ? await fetchVerified(round) : await verified(manual, round)
@@ -42,5 +46,5 @@ export async function openLetter(parcel: Parcel, manual?: unknown): Promise<Lett
   })
   const letter: Letter = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(data))
   if (validate(letter) !== round) throw Error('Invalid schedule')
-  return letter
+  return { letter, beacon }
 }
