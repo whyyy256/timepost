@@ -106,3 +106,53 @@ test('small screen, long mail, manual clipboard and attachment fallback', async 
   await page.setInputFiles('#file',file)
   await expect(page.locator('#remaining')).toContainText('天')
 })
+
+test('only changed draft fields guard against leaving, including after encryption', async ({page}) => {
+  await page.goto('./')
+  const guarded = () => page.evaluate(() =>
+    !window.dispatchEvent(new Event('beforeunload', { cancelable: true })))
+  expect(await guarded()).toBe(false)
+  const warning = page.locator('#draftWarning')
+  await expect(warning).toBeHidden()
+  for (const [id, value] of Object.entries({
+    to: destination, title: '标题', sender: '署名', body: privateText, date: '2099-02-01', time: '11:30',
+  })) {
+    const input = page.locator('#' + id)
+    const original = await input.inputValue()
+    await input.fill(value)
+    expect(await guarded()).toBe(true)
+    await expect(warning).toContainText('刷新或离开页面会丢失已填写的内容')
+    await expect(warning).toBeVisible()
+    await input.fill(original)
+    expect(await guarded()).toBe(false)
+  }
+  await compose(page)
+  expect(await guarded()).toBe(true)
+  await page.click('#read')
+  expect(await guarded()).toBe(true)
+  await page.click('#write')
+  await page.click('#new')
+  expect(await guarded()).toBe(false)
+  await expect(warning).toBeHidden()
+  await page.click('#read')
+  expect(await guarded()).toBe(false)
+})
+
+test('cancel a real reload to keep the draft, then confirm to discard it', async ({page}) => {
+  await page.goto('./')
+  await page.click('#body')
+  await page.keyboard.insertText(privateText)
+  const confirm = page.waitForEvent('dialog', { timeout: 5000 })
+  await page.evaluate(() => { setTimeout(() => location.reload(), 0) })
+  const dialog = await confirm
+  expect(dialog.type()).toBe('beforeunload')
+  await dialog.dismiss()
+  await expect(page.locator('#body')).toHaveValue(privateText)
+  await page.click('#body')
+  const dialogTypes: string[] = []
+  page.once('dialog', async d => { dialogTypes.push(d.type()); await d.accept() })
+  await page.reload()
+  expect(dialogTypes).toEqual(['beforeunload'])
+  await expect(page.locator('#body')).toHaveValue('')
+  await expect(page.locator('#draftWarning')).toBeHidden()
+})

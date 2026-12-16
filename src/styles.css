@@ -50,6 +50,7 @@ input:focus,textarea:focus {outline:2px solid var(--red);outline-offset:1px}
 button:disabled {opacity:.6;cursor:progress}
 .note {justify-content:center;gap:6px;margin:12px 0 0;font-size:13px}
 .note svg {width:14px;height:14px;flex-shrink:0}
+#draftWarning {color:var(--red)}
 [role=alert] {color:var(--red);font-size:14px}
 [role=alert]:empty,[role=status]:empty {display:none}
 .actions {gap:12px}
