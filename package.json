@@ -1,0 +1,28 @@
+{
+  "name": "timepost",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build && node scripts/portable.mjs",
+    "preview": "vite preview",
+    "test": "vitest run tests/unit.test.ts",
+    "test:live": "vitest run tests/live.test.ts",
+    "test:e2e": "playwright test",
+    "test:browser-live": "playwright test mainnet.spec.ts --project=chromium"
+  },
+  "dependencies": {
+    "buffer": "6.0.3",
+    "drand-client": "1.2.5",
+    "tlock-js": "0.9.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "@types/node": "24.19.5",
+    "typescript": "7.0.2",
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
+  }
+}
