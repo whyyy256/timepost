@@ -4,6 +4,7 @@ import { resolve } from 'node:path'
 import fixture from '../tests/beacon.json' with { type: 'json' }
 import vector from '../tests/vector.json' with { type: 'json' }
 
+const beaconRequest = (url: URL) => ['api.drand.sh','api2.drand.sh','api3.drand.sh','drand.cloudflare.com'].includes(url.hostname)
 const privateText = '寄给自己的信🌿'
 const destination = 'friend+test@example.org'
 
@@ -22,10 +23,10 @@ test.beforeEach(async ({page}) => {
   page.on('console', msg => { if (msg.type() === 'error' && /Content Security Policy/.test(msg.text())) console.warn(msg.text()) })
 })
 
-test('compose without upload, mailto, locked link, no clock bypass', async ({page}) => {
+test('compose without upload, mailto, locked link, no clock bypass', async ({page,baseURL}) => {
   const requests: string[] = []
   page.on('request', req => requests.push(req.url()))
-  await page.route(/^https:/, route => route.fulfill({ status: 404, headers: {'access-control-allow-origin':'*'} }))
+  await page.route(beaconRequest, route => route.fulfill({ status: 404, headers: {'access-control-allow-origin':'*'} }))
   await page.goto('./')
   await expect(page.locator('#compose')).toBeVisible()
   if (process.env.CAPTURE) await page.screenshot({ path: test.info().outputPath('compose.png'), fullPage:true })
@@ -35,7 +36,7 @@ test('compose without upload, mailto, locked link, no clock bypass', async ({pag
   expect(href).toContain('mailto:friend%2Btest@example.org?subject=')
   expect(href).toContain('%23tp1.')
   for (const secret of ['秘密标题','私人名字',privateText]) expect(decodeURIComponent(href)).not.toContain(secret)
-  expect(requests.every(url => url.startsWith('http://127.0.0.1:4173/timepost/'))).toBeTruthy()
+  expect(requests.every(url => url.startsWith(baseURL!))).toBeTruthy()
   await page.locator('#mailto').evaluate(a => a.addEventListener('click', e => e.preventDefault()))
   await page.click('#mailto')
   await expect(page.locator('#feedback')).toContainText('已请求')
@@ -51,16 +52,16 @@ test('compose without upload, mailto, locked link, no clock bypass', async ({pag
   await page.clock.setFixedTime(new Date('2110-01-01T00:00:00Z'))
   await expect(page.locator('#status')).toContainText('尚未获取')
   await expect(page.locator('#opened')).toBeHidden()
-  const outside = requests.filter(url => url.startsWith('https:'))
+  const outside = requests.filter(url => !url.startsWith(baseURL!))
   expect(outside.length).toBeGreaterThan(0)
   for (const url of outside) expect(url).toMatch(/^https:\/\/(api[23]?\.drand\.sh|drand\.cloudflare\.com)\/[a-f0-9]{64}\/public\/\d+$/)
 })
 
 test('valid signature opens text safely after network retry', async ({page}) => {
-  await page.route(/^https:/, route => route.abort())
+  await page.route(beaconRequest, route => route.abort())
   await page.goto('./#' + vector.token)
   await expect(page.locator('#status')).toContainText('连接失败')
-  await page.route(/^https:/, route => route.fulfill({json: fixture, headers:{'access-control-allow-origin':'*'}}))
+  await page.route(beaconRequest, route => route.fulfill({json: fixture, headers:{'access-control-allow-origin':'*'}}))
   await page.click('#open')
   await expect(page.locator('#text')).toHaveText(vector.payload.body)
   await expect(page.locator('#text img')).toHaveCount(0)
@@ -209,7 +210,7 @@ test('opening a received letter never saves it or overwrites the local draft', a
   await page.goto('./')
   await page.fill('#body',privateText)
   const original = await saved(page)
-  await page.route(/^https:/, route => route.fulfill({json:fixture,headers:{'access-control-allow-origin':'*'}}))
+  await page.route(beaconRequest, route => route.fulfill({json:fixture,headers:{'access-control-allow-origin':'*'}}))
   await page.goto('./#' + vector.token)
   await page.reload()
   await expect(page.locator('#text')).toHaveText(vector.payload.body)
