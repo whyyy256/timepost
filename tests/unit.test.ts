@@ -157,7 +157,7 @@ describe('calendar shortcuts in Beijing time', () => {
   test('year rollover, lead time and leap-day clamping', () => {
     const leap = Date.parse('2028-02-28T16:31:42Z')
     expect(presetTime('year', leap)).toBe('2029-02-28 00:31')
-    expect(presetTime('fiveYears', leap)).toBe('2033-02-28 00:31')
+    expect(presetTime('year', Date.parse('2027-02-28T07:00:00Z'))).toBe('2028-02-28 15:00')
     expect(presetTime('newYear', Date.parse('2026-12-31T15:59:45Z'))).toBe('2027-01-01 00:00')
     expect(presetTime('newYear', Date.parse('2026-12-31T15:59:46Z'))).toBe('2028-01-01 00:00')
     expect(presetTime('newYear', Date.parse('2026-12-31T16:00:00Z'))).toBe('2028-01-01 00:00')

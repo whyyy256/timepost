@@ -80,7 +80,7 @@ function applyTime(value: string) {
   put('composeError', '')
   field('time').dispatchEvent(new Event('input', { bubbles: true }))
 }
-for (const kind of ['newYear', 'year', 'fiveYears'] as const) {
+for (const kind of ['newYear', 'year'] as const) {
   click(kind, () => applyTime(presetTime(kind)))
 }
 

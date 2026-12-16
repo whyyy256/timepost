@@ -124,6 +124,4 @@ dialog button {float:right;width:44px;font-size:28px}
 #archive small {display:block}
 @media(max-width:400px){
   #draftTools {gap:8px}
-  #presets {justify-content:space-between}
-  #presets button {padding-inline:2px}
 }

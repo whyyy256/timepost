@@ -78,6 +78,14 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           sha256sum -c SHA256SUMS.txt
-          gh release create "$GITHUB_REF_NAME" --verify-tag --latest --title "TimePost $GITHUB_REF_NAME" \
-            --notes "TimePost-Reader.html 是独立拆信工具。TimePost.html 是完整单文件版。TimePost-site.zip 可用于静态镜像。请保存校验值和工具副本。到期前的信件仍需取得对应的 quicknet 信标。" \
-            TimePost-Reader.html TimePost.html TimePost-site.zip SHA256SUMS.txt LICENSES.txt
+          files=(TimePost-Reader.html TimePost.html TimePost-site.zip SHA256SUMS.txt LICENSES.txt)
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            # Only refresh downloads for a replacement tag pointing at this build.
+            test "$(gh api "repos/$GH_REPO/commits/$GITHUB_REF_NAME" --jq .sha)" = "$GITHUB_SHA"
+            gh release upload "$GITHUB_REF_NAME" --clobber "${files[@]}"
+            gh release edit "$GITHUB_REF_NAME" --latest
+          else
+            gh release create "$GITHUB_REF_NAME" --verify-tag --latest --title "TimePost $GITHUB_REF_NAME" \
+              --notes "TimePost-Reader.html 是独立拆信工具。TimePost.html 是完整单文件版。TimePost-site.zip 可用于静态镜像。请保存校验值和工具副本。到期前的信件仍需取得对应的 quicknet 信标。" \
+              "${files[@]}"
+          fi
