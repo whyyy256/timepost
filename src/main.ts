@@ -1,3 +1,4 @@
+import { setupShare, receiveInvite, hideInvite } from './share'
 import { localDraft } from './draft'
 import { downloadArchive, downloadReader } from './archive'
 import type { RandomnessBeacon } from 'drand-client'
@@ -20,6 +21,7 @@ let timer: number | undefined
 let retry: number | undefined
 let draftReady = false
 
+setupShare()
 el('portable').hidden = location.protocol === 'file:'
 for (const a of document.querySelectorAll<HTMLAnchorElement>('.readerLink')) {
   a.onclick = event => { event.preventDefault(); downloadReader() }
@@ -67,6 +69,7 @@ function count() {
 }
 
 function reset() {
+  hideInvite()
   draftReady = false
   field('date').defaultValue = presetTime('newYear').slice(0, 10)
   field('time').defaultValue = '00:00'
@@ -290,7 +293,14 @@ el<HTMLInputElement>('file').onchange = async () => {
   } catch { if (current === revision) invalid() }
 }
 function route() {
+  hideInvite()
   if (!location.hash) return show('compose')
+  if (location.hash.startsWith('#to=')) {
+    const hash = location.hash
+    draftReady = false
+    navigate('compose')
+    return receiveInvite(hash)
+  }
   try {
     if (location.href.length > maxLink) throw Error()
     read(decode(location.hash.slice(1)))

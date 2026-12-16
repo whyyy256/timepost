@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest'
 import { defaultChainInfo, roundAt, timelockDecrypt, timelockEncrypt } from 'tlock-js'
 import { setTimeout as wait } from 'node:timers/promises'
 import { seal, openLetter, type Letter } from '../src/crypto'
-import { address, notification, publicURL } from '../src/email'
+import { address, notification, publicURL, inviteLink, inviteEmail } from '../src/email'
 import { chain, scheduled, roundFor, verified, offline, fetchVerified,
   Pending, NetworkFailure, BadBeacon, relays, beaconURL } from '../src/drand'
 import { decode, encode, importText, armor, inspect, fromArmor } from '../src/parcel'
@@ -161,5 +161,27 @@ describe('calendar shortcuts in Beijing time', () => {
     expect(presetTime('newYear', Date.parse('2026-12-31T15:59:45Z'))).toBe('2027-01-01 00:00')
     expect(presetTime('newYear', Date.parse('2026-12-31T15:59:46Z'))).toBe('2028-01-01 00:00')
     expect(presetTime('newYear', Date.parse('2026-12-31T16:00:00Z'))).toBe('2028-01-01 00:00')
+  })
+})
+
+describe('postcard invitations', () => {
+  test('only encodes the validated address in a URL fragment, including literal plus signs', () => {
+    const url = new URL(inviteLink(to))
+    expect(url.hash).toBe('#to=test%2Babc@example.org')
+    expect(inviteEmail(url.hash)).toBe(to)
+    expect(inviteEmail('#to=test+abc%40example.org')).toBe(to)
+    url.hash = ''
+    expect(url.href).toBe(publicURL)
+  })
+
+  test('handles long addresses and rejects malformed or ambiguous recipients', () => {
+    const long = '+'.repeat(64) + '@' + ('a'.repeat(63) + '.').repeat(2) + 'example.org'
+    expect(inviteEmail(new URL(inviteLink(long)).hash)).toBe(long)
+    for (const value of ['a@b', '', 'a@example.com&bcc=b@example.org', 'a@example.org%0aBCC:x',
+      'a@example.org,b@example.org', '%ZZ', 'a'.repeat(65) + '@example.org', 'abc@evil.org?body=1']) {
+      expect(() => inviteEmail('#to=' + value)).toThrow()
+      expect(() => inviteLink(value)).toThrow()
+    }
+    expect(() => inviteEmail('#tp1.' + to)).toThrow()
   })
 })

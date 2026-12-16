@@ -1,3 +1,5 @@
+import jsQR from 'jsqr'
+import { PNG } from 'pngjs'
 import { readFile, writeFile } from 'node:fs/promises'
 import { unzipSync, strFromU8 } from 'fflate'
 import { test, expect, type Page } from '@playwright/test'
@@ -375,4 +377,111 @@ test('independent reader verifies a published tp1 letter and rejects tampering w
   await reader.click('#manual')
   await expect(reader.locator('#heading')).toHaveText(vector.payload.title)
   expect(requests).toEqual([])
+})
+
+function scan(png: Buffer) {
+  const {width,height,data} = PNG.sync.read(png)
+  return jsQR(new Uint8ClampedArray(data), width, height)?.data
+}
+
+test('postcard download scans back to the recipient and preserves the mail workflow', async ({page, browser, baseURL}) => {
+  await page.setViewportSize({width: 375, height: 812})
+  await page.goto('./')
+  await page.fill('#body', privateText)
+  const original = await saved(page)
+  const requests: string[] = []
+  page.on('request', r => requests.push(r.url()))
+  await page.click('#share')
+  await page.fill('#shareEmail', destination)
+  await page.click('#shareForm .primary')
+  await expect(page.locator('#sharePreview')).toBeVisible()
+  expect(await page.locator('#shareDialog').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+  const pending = page.waitForEvent('download')
+  await page.click('#saveImage')
+  const download = await pending
+  expect(download.suggestedFilename()).toBe('TimePost.png')
+  const png = await readFile(await download.path())
+  const url = scan(png)
+  expect(url).toBe('https://whyyy256.github.io/timepost/#to=friend%2Btest@example.org')
+  // The entire card should also scan when forwarded at half resolution.
+  const smaller = await page.locator('#shareImage').evaluate(img => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 540
+    canvas.height = 720
+    canvas.getContext('2d')!.drawImage(img as HTMLImageElement,0,0,540,720)
+    return canvas.toDataURL().split(',')[1]
+  })
+  expect(scan(Buffer.from(smaller, 'base64'))).toBe(url)
+  expect(requests.filter(u => /^https?:/.test(u))).toEqual([])
+  expect(await saved(page)).toBe(original)
+  await page.click('#editEmail')
+  await expect(page.locator('#shareEmail')).toHaveValue(destination)
+  await page.click('#shareDialog [aria-label="关闭分享"]')
+  await expect(page.locator('#shareEmail')).toHaveValue('')
+  await expect(page.locator('#body')).toHaveValue(privateText)
+
+  const recipient = await browser.newPage()
+  try {
+    const target = new URL(new URL(url!).hash,baseURL)
+    await recipient.goto(target.href)
+    await expect(recipient.locator('#to')).toHaveValue(destination)
+    await expect(recipient.locator('#body')).toHaveValue('')
+    expect(new URL(recipient.url()).hash).toBe('')
+    await recipient.fill('#body','回复')
+    await recipient.click('#seal')
+    await expect(recipient.locator('#mailto')).toHaveAttribute('href', /^mailto:friend%2Btest@example.org\?subject=/)
+  } finally { await recipient.close() }
+})
+
+test('postcard links never silently replace existing draft recipients or text', async ({page}) => {
+  await page.goto('./')
+  await page.fill('#to', destination)
+  await page.fill('#body',privateText)
+  const original = await saved(page)
+  await page.goto('./#to=another@example.com')
+  await expect(page.locator('#inviteActions')).toBeVisible()
+  await expect(page.locator('#to')).toHaveValue(destination)
+  await page.click('#declineInvite')
+  expect(await saved(page)).toBe(original)
+  await page.goto('./#to=another@example.com')
+  await page.click('#acceptInvite')
+  await expect(page.locator('#to')).toHaveValue('another@example.com')
+  await expect(page.locator('#body')).toHaveValue(privateText)
+  await page.reload()
+  await expect(page.locator('#to')).toHaveValue('another@example.com')
+  await expect(page.locator('#body')).toHaveValue(privateText)
+  await page.goto('./#to=other@example.com%0ABcc%3Aa@example.org')
+  await expect(page.locator('#inviteNotice')).toContainText('无效')
+  await expect(page.locator('#to')).toHaveValue('another@example.com')
+  await expect(page.locator('#body')).toHaveValue(privateText)
+})
+
+test('postcard validates addresses and respects disabled draft saving', async ({page}) => {
+  await page.setViewportSize({width:320,height:568})
+  await page.goto('./')
+  await page.click('#autosave')
+  await page.click('#share')
+  await page.fill('#shareEmail','a@localhost')
+  await page.click('#shareForm .primary')
+  await expect(page.locator('#shareError')).toContainText('有效')
+  await expect(page.locator('#saveImage')).not.toHaveAttribute('href',/.+/)
+  await page.click('#shareDialog [aria-label="关闭分享"]')
+  await page.goto('./#to=me%2Bmail@example.com')
+  await expect(page.locator('#to')).toHaveValue('me+mail@example.com')
+  expect(await saved(page)).toBeNull()
+  await page.fill('#to','updated@example.org')
+  await expect(page.locator('#inviteNotice')).toBeHidden()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+})
+
+test('portable file generates an offline postcard with a long address', async ({page,context}) => {
+  await context.setOffline(true)
+  await page.goto(pathToFileURL(resolve('dist/TimePost.html')).href)
+  await page.click('#share')
+  const email = 'a'.repeat(64) + '@' + ('b'.repeat(60) + '.').repeat(3) + 'co'
+  await page.fill('#shareEmail',email)
+  await page.click('#shareForm .primary')
+  await expect(page.locator('#sharePreview')).toBeVisible()
+  const png = (await page.getAttribute('#shareImage','src'))!.split(',')[1]
+  expect(scan(Buffer.from(png,'base64'))).toBe('https://whyyy256.github.io/timepost/#to=' + email)
 })

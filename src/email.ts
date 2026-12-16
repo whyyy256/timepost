@@ -30,3 +30,14 @@ export function notification(to: string, p: Parcel, asFile = false) {
   const uri = 'mailto:' + address(to) + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body)
   return { to, subject, body, uri, link, attachment, fileOnly, long: uri.length > 1800 }
 }
+
+export function inviteLink(email: string) {
+  return publicURL + '#to=' + address(email)
+}
+
+export function inviteEmail(hash: string) {
+  if (!hash.startsWith('#to=') || hash.length > 800) throw Error('Invalid invitation')
+  const email = decodeURIComponent(hash.slice(4))
+  address(email)
+  return email
+}

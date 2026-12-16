@@ -15,6 +15,7 @@
     <symbol id="mail" viewBox="0 0 24 24"><path d="M2 8l10-6 10 6v13H2Zm0 0 10 7L22 8M2 21l7-8m13 8-7-8"/></symbol>
     <symbol id="lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="12" rx="2"/><path d="M7 10V7a5 5 0 1 1 10 0v3m-5 5v2"/></symbol>
     <symbol id="plane" viewBox="0 0 24 24"><path d="M22 2 2 10l8 3 4 9ZM10 13 22 2"/></symbol>
+    <symbol id="shareIcon" viewBox="0 0 24 24"><path d="M12 15V2m-5 5 5-5 5 5M6 10H3v11h18V10h-3"/></symbol>
     <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 5 2q-2 1-2 3m0 3v.1"/></symbol>
   </svg>
   <header>
@@ -28,6 +29,7 @@
     <nav aria-label="主菜单">
       <button id="write"><svg><use href="#pen"/></svg>写信</button>
       <button id="read"><svg><use href="#mail"/></svg>拆信</button>
+      <button id="share" aria-haspopup="dialog"><svg><use href="#shareIcon"/></svg>分享</button>
       <button id="helpBtn" aria-label="使用说明"><svg><use href="#help"/></svg></button>
     </nav>
   </header>
@@ -42,6 +44,13 @@
           <button type="button" id="clearDraft" disabled>清除草稿</button>
         </div>
         <form id="draft" autocomplete="off">
+          <div id="inviteNotice" hidden>
+            <span id="inviteText" role="status"></span>
+            <div id="inviteActions" hidden>
+              <button type="button" id="acceptInvite">使用此邮箱</button>
+              <button type="button" id="declineInvite">保留草稿原样</button>
+            </div>
+          </div>
           <label>收件人邮箱<input id="to" type="email" inputmode="email" required placeholder="name@example.com" autocapitalize="off" spellcheck="false"></label>
           <div class="row">
             <label>私人标题 <small>选填</small><input id="title" placeholder="一封来自过去的信"></label>
@@ -144,6 +153,23 @@
     </article>
   </main>
   <footer><span>草稿仅存本机 · 无已读回执</span><button id="privacy">使用说明与隐私</button></footer>
+  <dialog id="shareDialog" aria-labelledby="shareTitle">
+    <form method="dialog"><button aria-label="关闭分享">×</button></form>
+    <h2 id="shareTitle">邀请朋友写信</h2>
+    <form id="shareForm" autocomplete="off">
+      <p>填入自己的邮箱，生成一张可以转发的明信片。朋友扫码后，收件人会自动填好。</p>
+      <label>我的邮箱<input id="shareEmail" type="email" inputmode="email" placeholder="name@example.com" autocomplete="off" required autocapitalize="off" spellcheck="false" autofocus></label>
+      <p class="muted">图片在本机生成。拿到图片的人都能看到你的邮箱。</p>
+      <p role="alert" id="shareError"></p>
+      <button type="submit" class="primary">生成分享图</button>
+    </form>
+    <div id="sharePreview" hidden>
+      <img id="shareImage" width="1080" height="1440" alt="带有写信二维码的时间邮局明信片">
+      <p class="muted">保存后手动转发，也可以长按图片保存。</p>
+      <a class="primary" id="saveImage" download="TimePost.png">保存图片</a>
+      <button type="button" id="editEmail">修改邮箱</button>
+    </div>
+  </dialog>
   <dialog id="guideDialog" aria-labelledby="guide">
     <form method="dialog"><button aria-label="关闭">×</button></form>
     <h2 id="guide">使用说明与隐私</h2>

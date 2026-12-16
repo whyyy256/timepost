@@ -81,7 +81,7 @@ footer {border-top:1px solid var(--line);font-size:13px;color:var(--soft);height
 footer button {color:inherit}
 dialog {border:1px solid var(--line);border-radius:8px;background:var(--bg);color:inherit;width:min(92%,510px);padding:26px}
 dialog::backdrop {background:#15170f70}
-dialog button {float:right;width:44px;font-size:28px}
+dialog form[method=dialog] button {float:right;width:44px;font-size:28px}
 @media (hover:hover) {
   button:not(.primary):hover,a:not(.primary):hover,summary:hover {text-decoration:underline;text-underline-offset:4px}
   .primary:hover {filter:brightness(.92)}
@@ -93,7 +93,7 @@ dialog button {float:right;width:44px;font-size:28px}
   .brand {font-size:18px;gap:6px}
   .brand span,nav button:not(#helpBtn) svg {display:none}
   .brand svg {width:32px}
-  nav {gap:10px}
+  nav {gap:5px}
   h2 {font-size:22px}
   .intro {font-size:14px}
   #draft {gap:14px}
@@ -107,7 +107,8 @@ dialog button {float:right;width:44px;font-size:28px}
 }
 @media(max-width:360px) {
   .row {grid-template-columns:1fr}
-  .brand svg,.note svg {display:none}
+  .brand svg,.note svg,nav button svg {display:none}
+  nav {gap:2px}
 }
 @media(prefers-color-scheme:dark) {
   :root {--bg:#1e2120;--ink:#f6f5f2;--soft:#c4c9c6;--line:#585e59;--red:#f0977b;--faint:#282c2a}
@@ -125,3 +126,14 @@ dialog button {float:right;width:44px;font-size:28px}
 @media(max-width:400px){
   #draftTools {gap:8px}
 }
+#shareDialog {width:min(94%,410px);max-height:94vh;max-height:94dvh;padding:20px 22px 16px}
+#shareDialog h2 {font-size:20px;line-height:44px}
+#shareDialog form[method=dialog] button {margin-right:-10px}
+#shareForm p {margin:10px 0 18px}
+#shareForm .primary {margin-bottom:6px}
+#sharePreview {text-align:center}
+#shareImage {display:block;width:min(100%,36vh);width:min(100%,36dvh);min-width:min(100%,200px);height:auto;margin:8px auto 12px;border:1px solid var(--line)}
+#editEmail {margin:4px auto -8px;color:var(--soft);font-size:14px}
+#inviteNotice {overflow-wrap:anywhere;font-size:14px;color:var(--soft)}
+#inviteActions {display:flex;gap:20px}
+#acceptInvite {color:var(--red)}

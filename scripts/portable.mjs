@@ -7,7 +7,10 @@ const dependencies = [
   ...['aead','binary','chacha','chacha20poly1305','constant-time','int','poly1305','wipe']
     .map(name => '@stablelib/' + name),
 ]
-const licenses = [readFileSync('LICENSE','utf8'), ...dependencies.map(name => {
+const mit = readFileSync('LICENSE','utf8')
+// qrcode-generator ships its MIT notice in the source header.
+const qrLicense = mit.replace('2026 TimePost contributors', '2009 Kazuhiko Arase')
+const licenses = [mit, 'qrcode-generator\n' + qrLicense, ...dependencies.map(name => {
   const file = ['tlock-js','drand-client'].includes(name) ? 'LICENSE-MIT' : 'LICENSE'
   return name + '\n' + readFileSync('node_modules/' + name + '/' + file, 'utf8')
 })].join('\n\n')
