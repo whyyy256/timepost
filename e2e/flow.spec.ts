@@ -441,14 +441,16 @@ test('postcard download scans back to the recipient and preserves the mail workf
   expect(download.suggestedFilename()).toBe('TimePost.png')
   const png = await readFile(await download.path())
   const {width,height,data} = PNG.sync.read(png)
+  // The envelope icon is part of the exported PNG, including in the portable version.
+  expect(data.readUInt32BE(4 * (140 * width + 135))).toBe(0x168746ff)
   const code = jsQR(new Uint8ClampedArray(data),width,height)!
   const url = code.data
   const {topLeftFinderPattern,topRightFinderPattern,bottomLeftFinderPattern} = code.location
   for (const point of [topLeftFinderPattern,topRightFinderPattern,bottomLeftFinderPattern]) {
     const offset = 4 * (Math.round(point.y) * width + Math.round(point.x))
-    expect(data.subarray(offset,offset + 3).toString('hex')).toBe('973822')
+    expect(data.subarray(offset,offset + 3).toString('hex')).toBe('106b39')
   }
-  // Keep the full four-module border free from paper grain, lettering and the envelope.
+  // Keep the full four-module border free from lettering and the envelope.
   const modules = 17 + 4 * code.version
   const step = Math.round((topRightFinderPattern.x - topLeftFinderPattern.x) / (modules - 7))
   const x = Math.round(topLeftFinderPattern.x - 3.5 * step)
@@ -458,7 +460,7 @@ test('postcard download scans back to the recipient and preserves the mail workf
     for (let col = -4 * step; col < size + 4 * step; col++) {
       if (row >= 0 && row < size && col >= 0 && col < size) continue
       const offset = 4 * ((row + y) * width + col + x)
-      if (data.readUInt32BE(offset) !== 0xfaf6ebff) throw Error('QR quiet zone is not clear')
+      if (data.readUInt32BE(offset) !== 0xffffffff) throw Error('QR quiet zone is not clear')
     }
   }
   expect(url).toBe('https://whyyy256.github.io/timepost/#to=friend%2Btest@example.org')
