@@ -40,9 +40,9 @@ function stamp(ctx: Pen) {
   shape(ctx,'M-17 -28H17Q12 -15 0 -9Q-12 -15 -17 -28M-19 38L0 22L19 38Z',paper)
   ctx.restore()
   ctx.save()
-  ctx.translate(798,210)
+  ctx.translate(762,228)
   ctx.rotate(-.2)
-  ctx.globalAlpha = .68
+  ctx.globalAlpha = .78
   ctx.strokeStyle = ink
   ctx.lineWidth = 3
   for (const r of [68,56]) {
@@ -67,14 +67,13 @@ function stamp(ctx: Pen) {
 
 function landscape(ctx: Pen) {
   ctx.save()
-  ctx.beginPath()
-  ctx.rect(0,460,1080,510)
-  ctx.clip()
+  // Follow the ridgeline with a shallow paper edge above the address area.
+  ctx.clip(new Path2D('M0 460H1080V946C824 942 750 1016 422 983S119 937 0 954Z'))
   const sky = ctx.createLinearGradient(0,460,0,910)
   sky.addColorStop(0,paper)
   sky.addColorStop(1,'#f2d9b9')
   ctx.fillStyle = sky
-  ctx.fillRect(0,460,1080,510)
+  ctx.fillRect(0,460,1080,540)
   ctx.fillStyle = '#e98158'
   ctx.beginPath()
   ctx.arc(836,669,100,0,2*Math.PI)
@@ -87,7 +86,7 @@ function landscape(ctx: Pen) {
     ['#34696b','M0 803C129 780 248 878 395 876S598 825 732 847Q887 865 1080 764'],
     ['#1c4b50','M0 841C217 840 301 958 530 937Q706 919 793 888T1080 837'],
   ]
-  for (const [color, ridge] of ridges) shape(ctx,ridge+'L1080 972H0Z',color)
+  for (const [color, ridge] of ridges) shape(ctx,ridge+'L1080 1000H0Z',color)
 
   ctx.setLineDash([13,14])
   ctx.lineWidth = 3
@@ -113,12 +112,43 @@ function drawCode(ctx: Pen, link: string) {
   if (!step) throw Error('QR code too large')
   const x = Math.floor(248 - n * step / 2)
   const y = Math.floor(1205 - n * step / 2)
-  ctx.fillStyle = '#102e30'
   for (let row = 0; row < n; row++) {
     for (let col = 0; col < n; col++) {
-      if (qr.isDark(row,col)) ctx.fillRect(x + col * step,y + row * step,step,step)
+      if (!qr.isDark(row,col)) continue
+      const finder = (row < 7 && (col < 7 || col >= n - 7)) || (col < 7 && row >= n - 7)
+      ctx.fillStyle = finder ? '#973822' : '#102e30'
+      ctx.fillRect(x + col * step,y + row * step,step,step)
     }
   }
+}
+
+function paperGrain(ctx: Pen) {
+  const {width,height} = ctx.canvas
+  const image = ctx.getImageData(0,0,width,height)
+  for (let y = 0; y < height; y++) {
+    const strength = y < 1000 ? 14 : 8
+    for (let x = 0; x < width; x++) {
+      if (Math.random() > .18) continue
+      const grain = (Math.random() - .5) * strength
+      const i = (y * width + x) * 4
+      for (let j = 0; j < 3; j++) image.data[i+j] += grain
+    }
+  }
+  ctx.putImageData(image,0,0)
+}
+
+function divider(ctx: Pen) {
+  ctx.save()
+  ctx.translate(468,1205)
+  ctx.strokeStyle = '#b8afa0'
+  ctx.lineWidth = 2
+  ctx.setLineDash([7,9])
+  ctx.stroke(new Path2D('M0 -165V-29M0 29V165'))
+  ctx.setLineDash([])
+  ctx.strokeStyle = red
+  ctx.lineJoin = 'round'
+  ctx.stroke(new Path2D('M-17 -12H17V12H-17ZM-17 -12L0 2L17 -12'))
+  ctx.restore()
 }
 
 export function postcard(email: string, link: string) {
@@ -129,44 +159,41 @@ export function postcard(email: string, link: string) {
   ctx.fillStyle = paper
   ctx.fillRect(0,0,1080,1440)
   ctx.fillStyle = red
-  ctx.font = '600 36px ' + sans
-  ctx.fillText('时间邮局',84,122)
-  ctx.font = 'italic 36px Georgia, serif'
-  ctx.fillText('TimePost',250,122)
+  ctx.font = '600 40px ' + sans
+  ctx.fillText('时间邮局',84,117)
+  ctx.font = 'italic 38px Georgia, serif'
+  ctx.fillText('TimePost',84,164,160)
   stamp(ctx)
   landscape(ctx)
   ctx.fillStyle = ink
-  ctx.font = '600 96px ' + serif
-  ctx.fillText('给未来的我，',80,321)
-  ctx.fillText('写一封信吧',80,459)
+  ctx.font = '600 112px ' + serif
+  const title = '写给未来的信'
+  ctx.fillText(title,80,422)
   ctx.fillStyle = red
-  ctx.fillText('。',560,459)
+  ctx.fillText('。',80 + ctx.measureText(title).width,422)
+  paperGrain(ctx)
 
-  // Subtle paper grain stays outside the code and its quiet zone.
-  const image = ctx.getImageData(0,0,1080,970)
-  for (let i = 0; i < image.data.length; i += 4) {
-    if (Math.random() > .18) continue
-    const grain = Math.random() * 14 - 7
-    for (let j = 0; j < 3; j++) image.data[i+j] += grain
-  }
-  ctx.putImageData(image,0,0)
+  // Restore solid paper behind the QR including its entire quiet zone.
+  ctx.fillStyle = paper
+  ctx.fillRect(48,1005,400,400)
   drawCode(ctx, link)
+  divider(ctx)
   ctx.fillStyle = red
   ctx.font = '600 48px ' + sans
-  ctx.fillText('扫码给我写信',475,1129)
+  ctx.fillText('扫码寄出时光信件',505,1129)
   ctx.fillStyle = ink
-  ctx.font = '36px ' + sans
-  ctx.fillText('今天寄出，拆信时间由你定。',475,1204)
+  ctx.font = '35px ' + sans
+  ctx.fillText('今天寄出，拆信时间由你定。',505,1204)
   ctx.fillStyle = '#bcb6a8'
-  ctx.fillRect(475,1255,515,2)
+  ctx.fillRect(505,1255,490,2)
   ctx.font = '36px ' + sans
-  if (ctx.measureText(email).width > 520) ctx.font = '30px ' + sans
+  if (ctx.measureText(email).width > 490) ctx.font = '30px ' + sans
   ctx.fillStyle = '#48615e'
   let label = email
-  for (let n = Math.min(15, Math.floor(email.length / 2)); n > 0 && ctx.measureText(label).width > 520; n--) {
+  for (let n = Math.min(15, Math.floor(email.length / 2)); n > 0 && ctx.measureText(label).width > 490; n--) {
     label = email.slice(0,n) + '…' + email.slice(-n)
   }
-  ctx.fillText(label,475,1322)
+  ctx.fillText(label,505,1322)
   const png = canvas.toDataURL('image/png')
   if (!png.startsWith('data:image/png;')) throw Error('PNG unavailable')
   return png
