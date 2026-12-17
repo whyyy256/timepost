@@ -1,3 +1,4 @@
+import { setupPickers } from './pickers'
 import { setupShare, receiveInvite, hideInvite } from './share'
 import { localDraft } from './draft'
 import { downloadArchive, downloadReader } from './archive'
@@ -23,6 +24,7 @@ let retry: number | undefined
 let draftReady = false
 
 setupShare()
+setupPickers()
 el('portable').hidden = location.protocol === 'file:'
 for (const a of document.querySelectorAll<HTMLAnchorElement>('.readerLink')) {
   a.onclick = event => { event.preventDefault(); downloadReader() }

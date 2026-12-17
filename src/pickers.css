@@ -1,0 +1,31 @@
+/* Beijing date and time pickers */
+.pickerField {position:relative;min-width:0}
+.pickerField input {padding-right:40px}
+.pickerField button {position:absolute;right:0;top:0;width:40px;color:var(--green)}
+.picker {width:min(94%,376px);max-height:94dvh;padding:14px 18px 10px;font-variant-numeric:tabular-nums}
+.pickerTop,.monthBar,.pickerBottom {display:flex;align-items:center;gap:8px}
+.pickerTop h2 {font-size:18px}
+.pickerTop button {margin-left:auto;font-size:25px;color:var(--soft);width:40px}
+.monthBar {gap:0;margin:8px 0 4px}
+.monthBar strong {flex:1;text-align:center;font-size:16px}
+.monthBar button {width:12%;font-size:23px;color:var(--accent)}
+.picker button {border-radius:10px}
+.picker button:disabled {opacity:.35;cursor:default}
+.week,#days {display:grid;grid-template-columns:repeat(7,1fr);text-align:center;gap:3px}
+.week {color:var(--soft);font-size:13px;line-height:34px}
+#days button {min-height:clamp(36px,11vw,44px);font-size:15px}
+.picker [aria-current=date] {box-shadow:inset 0 0 0 1px var(--green);color:var(--accent)}
+.picker button[aria-pressed=true] {color:white;background:var(--button);font-weight:650}
+.picker button:focus-visible {outline-offset:-3px}
+.picker button[aria-pressed=true]:focus-visible {outline-color:white}
+.pickerBottom {justify-content:space-between;border-top:1px solid var(--line);margin-top:14px;padding-top:9px}
+.pickerBottom button {padding:0 14px;min-height:42px;color:var(--soft)}
+#today {background:var(--mint);color:var(--accent);font-weight:600}
+#clockBox {width:min(94%,320px)}
+.clockGrid {display:grid;grid-template-columns:1fr 1fr;text-align:center;gap:8px 12px;margin-top:8px}
+.clockGrid div {position:relative;overflow-y:auto;height:222px;max-height:43dvh;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line) transparent;background:var(--faint);border-radius:12px;padding:6px}
+.clockGrid button {width:100%;min-height:42px}
+#applyClock {width:auto;color:white;font-size:15px}
+@media(hover:hover) {
+  .picker button:enabled:not(.primary,[aria-pressed=true]):hover {background:var(--mint);color:var(--accent)}
+}

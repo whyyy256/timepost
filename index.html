@@ -11,6 +11,7 @@
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18M8 15h2"/></symbol>
     <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
     <symbol id="trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15m-9 4v7m4-7v7"/></symbol>
     <symbol id="envelope" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></symbol>
@@ -83,8 +84,14 @@
                 <button type="button" id="year">一年后</button>
               </div>
               <div class="row dates">
-                <input aria-label="解锁日期" type="date" id="date" required max="2399-12-31">
-                <input aria-label="解锁时刻" type="time" id="time" required>
+                <div class="pickerField">
+                  <input aria-label="解锁日期" id="date" placeholder="年-月-日" required maxlength="10" inputmode="numeric">
+                  <button type="button" id="pickDate" aria-label="选择日期" aria-haspopup="dialog" aria-controls="calendarBox"><svg><use href="#calendar"/></svg></button>
+                </div>
+                <div class="pickerField">
+                  <input aria-label="解锁时刻" id="time" placeholder="时:分" required maxlength="5" inputmode="numeric">
+                  <button type="button" id="pickTime" aria-label="选择时间" aria-haspopup="dialog" aria-controls="clockBox"><svg><use href="#clock"/></svg></button>
+                </div>
               </div>
             </fieldset>
             <div role="alert" id="composeError"></div>
@@ -178,6 +185,34 @@
     </article>
   </main>
   <footer><span>草稿仅存本机 · 无已读回执</span><button id="privacy">使用说明与隐私</button></footer>
+  <dialog class="picker" id="calendarBox" aria-labelledby="dateTitle">
+    <div class="pickerTop">
+      <h2 id="dateTitle">选择日期</h2><small>北京时间</small>
+      <button aria-label="关闭">×</button>
+    </div>
+    <div class="monthBar">
+      <button data-step="-12" aria-label="上一年">«</button>
+      <button data-step="-1" aria-label="上个月">‹</button>
+      <strong id="monthTitle" aria-live="polite"></strong>
+      <button data-step="1" aria-label="下个月">›</button>
+      <button data-step="12" aria-label="下一年">»</button>
+    </div>
+    <div class="week" aria-hidden="true"><span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span></div>
+    <div id="days"></div>
+    <div class="pickerBottom"><button id="clearDate">清除</button><button id="today">今天</button></div>
+  </dialog>
+  <dialog class="picker" id="clockBox" aria-labelledby="timeTitle">
+    <div class="pickerTop">
+      <h2 id="timeTitle">选择时间</h2><small>北京时间</small>
+      <button aria-label="关闭">×</button>
+    </div>
+    <div class="clockGrid">
+      <small>小时</small><small>分钟</small>
+      <div id="hours" role="group" aria-label="小时"></div>
+      <div id="minutes" role="group" aria-label="分钟"></div>
+    </div>
+    <div class="pickerBottom"><button id="clearTime">清除</button><button class="primary" id="applyClock">确定</button></div>
+  </dialog>
   <dialog id="shareDialog" aria-labelledby="shareTitle">
     <form method="dialog"><button aria-label="关闭分享">×</button></form>
     <h2 id="shareTitle">邀请朋友写信</h2>

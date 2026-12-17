@@ -3,6 +3,8 @@ export function beijing(ms: number) {
 }
 
 export function requested(date: string, time: string, now = Date.now()) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date > '2399-12-31' || !/^\d{2}:\d{2}$/.test(time))
+    throw Error('请填写有效的北京时间，日期最晚为 2399 年 12 月 31 日。')
   const ms = Date.parse(date + 'T' + time + ':00+08:00')
   if (!Number.isFinite(ms) || beijing(ms) !== date + ' ' + time + ':00')
     throw Error('请填写有效的北京时间。')
