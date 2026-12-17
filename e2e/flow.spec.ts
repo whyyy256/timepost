@@ -272,7 +272,10 @@ test('Two Beijing shortcuts allow manual date and time edits that survive reload
   await page.setViewportSize({width: 375, height: 812})
   await page.goto('./')
   await expect(page.locator('#presets button')).toHaveText(['明年元旦', '一年后'])
+  const active = page.locator('#presets [aria-pressed=true]')
+  await expect(active).toHaveText('明年元旦')
   await page.click('#year')
+  await expect(active).toHaveText('一年后')
   await expect(page.locator('#date')).toHaveValue('2027-12-17')
   await expect(page.locator('#time')).toHaveValue('00:05')
   await page.click('#newYear')
@@ -280,7 +283,9 @@ test('Two Beijing shortcuts allow manual date and time edits that survive reload
   await expect(page.locator('#time')).toHaveValue('00:00')
   await page.fill('#date', '2028-02-29')
   await page.fill('#time', '08:59')
+  await expect(active).toHaveCount(0)
   await page.reload()
+  await expect(active).toHaveCount(0)
   await expect(page.locator('#date')).toHaveValue('2028-02-29')
   await expect(page.locator('#time')).toHaveValue('08:59')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy()
@@ -504,4 +509,22 @@ test('portable file generates an offline postcard with a long address', async ({
   await expect(page.locator('#sharePreview')).toBeVisible()
   const png = (await page.getAttribute('#shareImage','src'))!.split(',')[1]
   expect(scan(Buffer.from(png,'base64'))).toBe('https://whyyy256.github.io/timepost/#to=' + email)
+})
+
+test('compact layouts keep navigation and primary controls accessible in both themes', async ({page}) => {
+  await page.goto('./')
+  for (const [width, height] of [[1366,768],[390,844],[320,568]]) {
+    await page.setViewportSize({width,height})
+    await page.emulateMedia({colorScheme: width === 320 ? 'dark' : 'light'})
+    await page.click('#write')
+    await expect(page.locator('#write')).toHaveAttribute('aria-pressed', 'true')
+    for (const id of ['to','body','date','time','seal','autosave','clearDraft']) {
+      await expect(page.locator('#' + id)).toBeVisible()
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await page.click('#read')
+    await expect(page.locator('#read')).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.locator('#token')).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  }
 })

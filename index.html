@@ -6,11 +6,14 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://api.drand.sh https://api2.drand.sh https://api3.drand.sh https://drand.cloudflare.com; base-uri 'none'; object-src 'none'; form-action 'none'">
   <title>时间邮局 · TimePost</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect y='5' width='40' height='30' rx='5' fill='%23b33829'/%3E%3Cpath d='M2 8L20 22 38 8' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect y='5' width='40' height='30' rx='5' fill='%23188749'/%3E%3Cpath d='M2 8L20 22 38 8' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="./src/styles.css">
 </head>
 <body>
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15m-9 4v7m4-7v7"/></symbol>
+    <symbol id="envelope" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></symbol>
     <symbol id="pen" viewBox="0 0 24 24"><path d="M4 20l1-5L17 3q1-1 2 0l2 2q1 1 0 2L9 19ZM15 5l4 4M3 22h17"/></symbol>
     <symbol id="mail" viewBox="0 0 24 24"><path d="M2 8l10-6 10 6v13H2Zm0 0 10 7L22 8M2 21l7-8m13 8-7-8"/></symbol>
     <symbol id="lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="12" rx="2"/><path d="M7 10V7a5 5 0 1 1 10 0v3m-5 5v2"/></symbol>
@@ -19,64 +22,81 @@
     <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 5 2q-2 1-2 3m0 3v.1"/></symbol>
   </svg>
   <header>
-    <div class="brand">
-      <svg width="49" height="34" viewBox="0 0 49 34" fill="none" aria-hidden="true">
-        <g stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M7 9h13M2 16h14M7 23h9"/></g>
-        <g transform="skewX(-11)"><rect x="20" y="4" width="31" height="25" rx="4" fill="currentColor"/><path d="M21 7l14 12L50 7" stroke="var(--bg)" stroke-width="2.4"/></g>
-      </svg>
-      时间邮局 <span>TimePost</span>
+    <div class="bar">
+      <div class="brand">
+        <svg width="49" height="34" viewBox="0 0 49 34" fill="none" aria-hidden="true">
+          <g stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M7 9h13M2 16h14M7 23h9"/></g>
+          <g transform="skewX(-11)"><rect x="20" y="4" width="31" height="25" rx="4" fill="currentColor"/><path d="M21 7l14 12L50 7" stroke="var(--bg)" stroke-width="2.4"/></g>
+        </svg>
+        时间邮局 <span>TimePost</span>
+      </div>
+      <nav aria-label="主菜单">
+        <button id="write"><svg><use href="#pen"/></svg>写信</button>
+        <button id="read"><svg><use href="#mail"/></svg>拆信</button>
+        <button id="share" aria-haspopup="dialog"><svg><use href="#shareIcon"/></svg>分享</button>
+        <button id="helpBtn" aria-label="使用说明"><svg><use href="#help"/></svg><span>使用说明</span></button>
+      </nav>
     </div>
-    <nav aria-label="主菜单">
-      <button id="write"><svg><use href="#pen"/></svg>写信</button>
-      <button id="read"><svg><use href="#mail"/></svg>拆信</button>
-      <button id="share" aria-haspopup="dialog"><svg><use href="#shareIcon"/></svg>分享</button>
-      <button id="helpBtn" aria-label="使用说明"><svg><use href="#help"/></svg></button>
-    </nav>
   </header>
   <main>
     <article>
       <section id="compose" hidden>
-        <h2>写一封信</h2>
-        <p class="intro">现在用自己的邮箱寄出，到约定时间才能拆信。</p>
-        <div id="draftTools">
-          <label class="toggle"><input type="checkbox" id="autosave" checked>自动保存</label>
-          <small id="draftStatus" role="status"></small>
-          <button type="button" id="clearDraft" disabled>清除草稿</button>
+        <div class="intro">
+          <h1>写一封信，<em>寄给未来</em></h1>
+          <p>现在用自己的邮箱寄出，到约定时间才能拆信。</p>
+          <svg class="flight" viewBox="0 0 155 90" fill="none" aria-hidden="true">
+            <path d="M3 78C44 80 81 43 55 39C29 35 49 100 112 38" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-dasharray="4 6"/>
+            <path d="M90 22 151 4 111 34Z" fill="#53b77b"/>
+            <path d="M111 34 151 4 119 39 113 51Z" fill="#13693c"/>
+            <path d="M119 39 151 4 139 54Z" fill="currentColor"/>
+            <path d="M113 51 119 39 126 44Z" fill="#98d7ae"/>
+          </svg>
         </div>
-        <form id="draft" autocomplete="off">
-          <div id="inviteNotice" hidden>
-            <span id="inviteText" role="status"></span>
-            <div id="inviteActions" hidden>
-              <button type="button" id="acceptInvite">使用此邮箱</button>
-              <button type="button" id="declineInvite">保留草稿原样</button>
-            </div>
+        <div class="card">
+          <div id="draftTools">
+            <label class="toggle"><input type="checkbox" id="autosave" checked>自动保存</label>
+            <small id="draftStatus" role="status"></small>
+            <button type="button" id="clearDraft" disabled><svg aria-hidden="true"><use href="#trash"/></svg>清除草稿</button>
           </div>
-          <label>收件人邮箱<input id="to" type="email" inputmode="email" required placeholder="name@example.com" autocapitalize="off" spellcheck="false"></label>
-          <div class="row">
-            <label>私人标题 <small>选填</small><input id="title" placeholder="一封来自过去的信"></label>
-            <label>署名 <small>选填</small><input id="sender" placeholder="你的名字"></label>
-          </div>
-          <label>正文
-            <span class="paper"><textarea id="body" required placeholder="见字如面，" spellcheck="false"></textarea>
-            <span class="count" id="count"></span></span>
-          </label>
-          <fieldset>
-            <legend>解锁时间 <small>北京时间 UTC+8</small></legend>
-            <div id="presets" role="group" aria-label="快捷解锁时间">
-              <button type="button" id="newYear">明年元旦</button>
-              <button type="button" id="year">一年后</button>
+          <form id="draft" autocomplete="off">
+            <div id="inviteNotice" hidden>
+              <span id="inviteText" role="status"></span>
+              <div id="inviteActions" hidden>
+                <button type="button" id="acceptInvite">使用此邮箱</button>
+                <button type="button" id="declineInvite">保留草稿原样</button>
+              </div>
             </div>
-            <div class="row dates">
-              <input aria-label="解锁日期" type="date" id="date" required max="2399-12-31">
-              <input aria-label="解锁时刻" type="time" id="time" required>
+            <label>收件人邮箱<input id="to" type="email" inputmode="email" required placeholder="name@example.com" autocapitalize="off" spellcheck="false"></label>
+            <div class="row">
+              <label>私人标题 <small>选填</small><input id="title" placeholder="一封来自过去的信"></label>
+              <label>署名 <small>选填</small><input id="sender" placeholder="你的名字"></label>
             </div>
-          </fieldset>
-          <div role="alert" id="composeError"></div>
-          <button type="submit" class="primary" id="seal"><svg><use href="#plane"/></svg>加密并准备寄出</button>
-        </form>
-        <p class="note"><svg><use href="#lock"/></svg>本地加密 · 邮箱发件人可见 · 到期后持链接可读</p>
+            <label>正文
+              <span class="paper"><textarea id="body" required placeholder="见字如面，" spellcheck="false"></textarea>
+              <span class="count" id="count"></span></span>
+            </label>
+            <fieldset>
+              <legend><svg aria-hidden="true"><use href="#clock"/></svg>解锁时间 <small>北京时间 UTC+8</small></legend>
+              <div id="presets" role="group" aria-label="快捷解锁时间">
+                <button type="button" id="newYear">明年元旦</button>
+                <button type="button" id="year">一年后</button>
+              </div>
+              <div class="row dates">
+                <input aria-label="解锁日期" type="date" id="date" required max="2399-12-31">
+                <input aria-label="解锁时刻" type="time" id="time" required>
+              </div>
+            </fieldset>
+            <div role="alert" id="composeError"></div>
+            <button type="submit" class="primary" id="seal"><svg><use href="#plane"/></svg>加密并准备寄出</button>
+          </form>
+        </div>
+        <p class="note">
+          <span><svg><use href="#lock"/></svg>本地加密</span>
+          <span><svg><use href="#envelope"/></svg>发件邮箱可见</span>
+          <span><svg><use href="#clock"/></svg>到期后持链接可读</span>
+        </p>
       </section>
-      <section id="ready" hidden>
+      <section id="ready" class="card" hidden>
         <h2>信已封好</h2>
         <p id="instructions"></p>
         <div class="actions">
@@ -107,15 +127,19 @@
         <small>已分享的旧链接无法撤回。</small>
       </section>
       <section id="importer" hidden>
-        <h2>拆一封信</h2>
-        <p>直接打开邮件中的完整链接，或将它粘贴到这里。</p>
-        <label>拆信链接或密文<textarea id="token" placeholder="https://…/#tp1.…" spellcheck="false"></textarea></label>
-        <button id="load" class="primary">读取信件</button>
-        <label class="file">也可导入加密附件（.timepost 或 .age）<input type="file" id="file"></label>
-        <a class="back readerLink" href="./TimePost-Reader.html" download>下载独立拆信工具</a>
-        <p id="importError" role="alert"></p>
+        <div class="intro">
+          <h1>拆一封<em>时间来信</em></h1>
+          <p>直接打开邮件中的完整链接，或将它粘贴到这里。</p>
+        </div>
+        <div class="card">
+          <label>拆信链接或密文<textarea id="token" placeholder="https://…/#tp1.…" spellcheck="false"></textarea></label>
+          <button id="load" class="primary">读取信件</button>
+          <label class="file">也可导入加密附件（.timepost 或 .age）<input type="file" id="file"></label>
+          <a class="back readerLink" href="./TimePost-Reader.html" download>下载独立拆信工具</a>
+          <p id="importError" role="alert"></p>
+        </div>
       </section>
-      <section id="waiting" hidden>
+      <section id="waiting" class="card" hidden>
         <h2>时间来信</h2>
         <div class="ticket">
           <svg><use href="#mail"/></svg>
@@ -133,7 +157,7 @@
         </details>
         <button class="back" id="backup">下载加密备份</button>
       </section>
-      <section id="opened" hidden>
+      <section id="opened" class="card" hidden>
         <h2>见字如面</h2>
         <div class="letter">
           <h3 id="heading"></h3>
