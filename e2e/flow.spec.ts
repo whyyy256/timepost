@@ -154,7 +154,7 @@ test('failed writes preserve the leave guard, including after encryption', async
   const guarded = () => page.evaluate(() =>
     !window.dispatchEvent(new Event('beforeunload', { cancelable: true })))
   expect(await guarded()).toBe(false)
-  const warning = page.locator('#draftStatus')
+  const warning = page.locator('#draftWarning')
   await expect(warning).not.toContainText('自动保存失败')
   for (const [id, value] of Object.entries({
     to: destination, title: '标题', sender: '署名', body: privateText, date: '2099-02-01', time: '11:30',
@@ -200,7 +200,7 @@ test('blocked storage still lets the user cancel a real reload', async ({page}) 
   await page.reload()
   expect(dialogTypes).toEqual(['beforeunload'])
   await expect(page.locator('#body')).toHaveValue('')
-  await expect(page.locator('#draftStatus')).toContainText('无法读取')
+  await expect(page.locator('#draftWarning')).toContainText('无法读取')
 })
 
 const draftKey = 'timepost:draft:v1'
@@ -210,7 +210,7 @@ test('restore the six local fields, then cancel or confirm clearing', async ({ p
   await page.goto('./')
   await page.evaluate(() => localStorage.setItem('unrelated', 'keep'))
   const clear = page.locator('#clearDraft')
-  await expect(clear).toBeDisabled()
+  await expect(clear).toBeEnabled()
   const initialDate = await page.inputValue('#date')
   const values = {
     to: destination, title: '未来 🌟', sender: '旅人',
@@ -218,7 +218,7 @@ test('restore the six local fields, then cancel or confirm clearing', async ({ p
   }
   for (const [id, value] of Object.entries(values)) await page.fill('#' + id, value)
   expect(JSON.parse((await saved(page))!)).toEqual(values)
-  await expect(page.locator('#draftStatus')).toContainText('草稿已保存')
+  await expect(page.locator('#draftStatus')).toHaveText('仅在本机以明文保存')
   const prompts: string[] = []
   page.on('dialog', async dialog => {
     prompts.push(dialog.type())
@@ -227,7 +227,7 @@ test('restore the six local fields, then cancel or confirm clearing', async ({ p
   })
   await page.reload()
   expect(prompts).toEqual([])
-  await expect(page.locator('#draftStatus')).toContainText('已恢复')
+  await expect(page.locator('#draftStatus')).toHaveText('仅在本机以明文保存')
   for (const [id, value] of Object.entries(values)) await expect(page.locator('#' + id)).toHaveValue(value)
   await expect(page.locator('#count')).toContainText(String(Buffer.byteLength(values.body)))
   await clear.click()
@@ -235,7 +235,7 @@ test('restore the six local fields, then cancel or confirm clearing', async ({ p
   expect(await saved(page)).not.toBeNull()
   await clear.click()
   expect(prompts).toEqual(['confirm','confirm'])
-  await expect(clear).toBeDisabled()
+  await expect(clear).toBeEnabled()
   expect(await saved(page)).toBeNull()
   expect(await page.evaluate(() => localStorage.getItem('unrelated'))).toBe('keep')
   await page.reload()
@@ -280,7 +280,7 @@ test('invalid local data cannot break the form or inject markup', async ({page})
   await page.goto('./')
   await page.evaluate(key => localStorage.setItem(key, '{"body":"<img src=x>","date":1}'), draftKey)
   await page.reload()
-  await expect(page.locator('#draftStatus')).toContainText('无法恢复')
+  await expect(page.locator('#draftWarning')).toContainText('无法恢复')
   await expect(page.locator('#body')).toHaveValue('')
   await page.fill('#body',privateText)
   await page.reload()
@@ -296,7 +296,7 @@ test('a reopened draft can be cleared without leaving a stale mail preview in th
   other.once('dialog', dialog => dialog.accept())
   await other.click('#clearDraft')
   await expect(page.locator('#body')).toHaveValue('')
-  await expect(page.locator('#draftStatus')).toContainText('其他页面清除')
+  await expect(page.locator('#draftStatus')).toHaveText('仅在本机以明文保存')
   await expect(page.locator('#ready')).toBeHidden()
   expect(await saved(page)).toBeNull()
 })
@@ -307,12 +307,15 @@ test('Two Beijing shortcuts allow manual date and time edits that survive reload
   await page.goto('./')
   await expect(page.locator('#presets button')).toHaveText(['明年元旦', '一年后'])
   const active = page.locator('#presets [aria-pressed=true]')
-  await expect(active).toHaveText('明年元旦')
+  await expect(active).toHaveCount(0)
+  await expect(page.locator('#date')).toHaveValue('2027-01-01')
+  await expect(page.locator('#time')).toHaveValue('00:00')
   await page.click('#year')
   await expect(active).toHaveText('一年后')
   await expect(page.locator('#date')).toHaveValue('2027-12-17')
   await expect(page.locator('#time')).toHaveValue('00:05')
   await page.click('#newYear')
+  await expect(active).toHaveText('明年元旦')
   await expect(page.locator('#date')).toHaveValue('2027-01-01')
   await expect(page.locator('#time')).toHaveValue('00:00')
   await page.fill('#date', '2028-02-29')
@@ -562,5 +565,29 @@ test('compact layouts keep navigation and primary controls accessible in both th
     await expect(page.locator('#read')).toHaveAttribute('aria-pressed', 'true')
     await expect(page.locator('#token')).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  }
+})
+
+test('draft toolbar stays stable while picking times and clearing with either preference', async ({page}) => {
+  await page.goto('./')
+  const status = page.locator('#draftStatus')
+  const clear = page.locator('#clearDraft')
+  for (const enabled of [true, false]) {
+    await page.locator('#autosave').setChecked(enabled)
+    const message = enabled ? '仅在本机以明文保存' : '仅本页保留，刷新会丢失'
+    await expect(status).toHaveText(message)
+    await expect(clear).toBeEnabled()
+    await page.click('#year')
+    await expect(status).toHaveText(message)
+    await page.fill('#body', privateText)
+    await expect(status).toHaveText(message)
+    await expect(page.locator('#year')).toHaveAttribute('aria-pressed', 'true')
+    page.once('dialog', d => d.accept())
+    await clear.click()
+    await expect(clear).toBeEnabled()
+    await expect(status).toHaveText(message)
+    await expect(page.locator('#body')).toHaveValue('')
+    await expect(page.locator('#presets [aria-pressed=true]')).toHaveCount(0)
+    expect(await saved(page)).toBeNull()
   }
 })

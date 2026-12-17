@@ -73,14 +73,14 @@ input:not([type=checkbox]):focus,textarea:focus,.paper:focus-within {
 .primary {background:var(--button);color:white}
 .secondary {border:1px solid var(--line);background:var(--faint)}
 button:disabled {opacity:.65;cursor:progress}
-[role=alert],.count.over,#draftStatus.warning {color:var(--error)}
+[role=alert],.count.over {color:var(--error)}
 [role=alert] {font-size:14px}
 [role=alert]:empty,[role=status]:empty {display:none}
 .actions {gap:12px}
 .actions .primary {order:-1}
 
 /* Compose */
-#draftTools {justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);margin:0 0 15px;padding-bottom:6px}
+#draftTools {justify-content:space-between;flex-wrap:wrap;gap:0 12px;border-bottom:1px solid var(--line);margin:0 0 15px;padding-bottom:6px}
 #compose #draftTools {margin-top:-14px}
 .toggle {gap:8px;min-height:44px;white-space:nowrap;cursor:pointer}
 .toggle input {
@@ -93,7 +93,7 @@ button:disabled {opacity:.65;cursor:progress}
 #draftStatus {flex:1;font-size:12px;line-height:1.45}
 #clearDraft {gap:5px;flex-shrink:0;color:var(--soft);font-size:13px}
 #clearDraft svg {width:15px;height:15px}
-#clearDraft:disabled {cursor:default}
+#draftWarning {flex-basis:100%;font-size:13px;grid-column:1 / -1}
 #draft {display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
 .paper textarea {min-height:94px;height:112px;line-height:1.7;margin:0;border:none;background:transparent}
 .paper textarea:focus {box-shadow:none}

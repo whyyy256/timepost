@@ -15,7 +15,7 @@ const click = (id: string, handler: () => void) => { el(id).onclick = handler }
 const button = (id: string) => el<HTMLButtonElement>(id)
 const draft = el<HTMLFormElement>('draft')
 const shortcuts = ['newYear', 'year'] as const
-const savedDraft = localDraft(draft, () => { count(); reflectTime() }, clearForm)
+const savedDraft = localDraft(draft, () => { count(); markShortcut() }, clearForm)
 const panels = ['compose', 'ready', 'importer', 'waiting', 'opened']
 let revision = 0
 let timer: number | undefined
@@ -75,26 +75,24 @@ function reset() {
   field('date').defaultValue = presetTime('newYear').slice(0, 10)
   field('time').defaultValue = '00:00'
   draft.reset()
-  reflectTime()
+  markShortcut()
   put('composeError', '')
   count()
 }
-function reflectTime() {
-  const value = field('date').value + ' ' + field('time').value
-  for (const kind of shortcuts) {
-    button(kind).setAttribute('aria-pressed', String(value === presetTime(kind)))
-  }
+function markShortcut(selected?: typeof shortcuts[number]) {
+  for (const kind of shortcuts) button(kind).setAttribute('aria-pressed', String(kind === selected))
 }
-for (const id of ['date', 'time']) field(id).addEventListener('input', reflectTime)
+for (const id of ['date', 'time']) field(id).addEventListener('input', () => markShortcut())
 
-function applyTime(value: string) {
-  field('date').value = value.slice(0, 10)
-  field('time').value = value.slice(11)
-  put('composeError', '')
-  field('time').dispatchEvent(new Event('input', { bubbles: true }))
-}
 for (const kind of shortcuts) {
-  click(kind, () => applyTime(presetTime(kind)))
+  click(kind, () => {
+    const value = presetTime(kind)
+    field('date').value = value.slice(0, 10)
+    field('time').value = value.slice(11)
+    put('composeError', '')
+    markShortcut(kind)
+    draft.dispatchEvent(new Event('input', { bubbles: true }))
+  })
 }
 
 field('body').oninput = count
