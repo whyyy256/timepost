@@ -112,6 +112,40 @@ test('small screen, long mail, manual clipboard and attachment fallback', async 
   await expect(page.locator('#remaining')).toContainText('天')
 })
 
+test('opening mail keeps the unsaved letter in place and still guards a real refresh', async ({ page }) => {
+  await page.goto('./')
+  await page.uncheck('#autosave')
+  await compose(page)
+  const send = page.locator('#mailto')
+  await expect(send).toHaveAttribute('href', /^mailto:friend%2Btest@example.org\?subject=/)
+  await expect(send).toHaveAttribute('target', '_blank')
+  const prompts: string[] = []
+  page.on('dialog', async dialog => {
+    prompts.push(dialog.type())
+    await dialog.dismiss()
+  })
+
+  // Substitute a stand-in for the OS handler to exercise navigation without launching a mail app.
+  await send.evaluate(link => link.setAttribute('href', 'about:blank'))
+  const popup = page.waitForEvent('popup')
+  await send.click()
+  const mail = await popup
+  expect(await mail.evaluate(() => window.opener === null)).toBe(true)
+  await mail.close()
+  await page.bringToFront()
+  expect(prompts).toEqual([])
+  await expect(page.locator('#ready')).toBeVisible()
+  await expect(page.locator('#feedback')).toContainText('已请求')
+  await page.click('#attach')
+  await expect(send).toHaveAttribute('target', '_blank')
+  await expect(send).toHaveAttribute('href', /^mailto:/)
+  await page.evaluate(() => { setTimeout(() => location.reload(), 0) })
+  await expect.poll(() => prompts).toEqual(['beforeunload'])
+  await page.click('#edit')
+  await expect(page.locator('#body')).toHaveValue(privateText)
+  expect(await saved(page)).toBeNull()
+})
+
 test('failed writes preserve the leave guard, including after encryption', async ({page}) => {
   await page.addInitScript(() => {
     Storage.prototype.setItem = () => { throw new DOMException('Full', 'QuotaExceededError') }
